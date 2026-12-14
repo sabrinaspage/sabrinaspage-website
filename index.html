@@ -1,1181 +1,2536 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Sabrina Reyes — Software Engineer</title>
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap"
-      rel="stylesheet"
-    />
-    <style>
-      :root {
-        --bg: #f5f0eb;
-        --fg: #1a1a1a;
-        --accent: #c45d3e;
-        --accent-light: #e8a48c;
-        --muted: #7a736d;
-        --card: #fffdf9;
-        --border: #d9d2cb;
-        --serif: "DM Serif Display", Georgia, serif;
-        --sans: "Instrument Sans", system-ui, sans-serif;
-      }
-
-      * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-      }
-
-      html {
-        scroll-behavior: smooth;
-      }
-
-      body {
-        font-family: var(--sans);
-        background: var(--bg);
-        color: var(--fg);
-        line-height: 1.6;
-        -webkit-font-smoothing: antialiased;
-      }
-
-      ::selection {
-        background: var(--accent);
-        color: white;
-      }
-
-      /* ── NAV ── */
-      nav {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        z-index: 100;
-        padding: 1.25rem 3rem;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        backdrop-filter: blur(16px);
-        background: rgba(245, 240, 235, 0.85);
-        border-bottom: 1px solid var(--border);
-      }
-
-      nav .logo {
-        font-family: var(--serif);
-        font-size: 1.15rem;
-        color: var(--fg);
-        text-decoration: none;
-        letter-spacing: -0.02em;
-      }
-
-      nav .links {
-        display: flex;
-        gap: 2rem;
-        list-style: none;
-      }
-
-      nav .links a {
-        text-decoration: none;
-        color: var(--muted);
-        font-size: 0.85rem;
-        font-weight: 500;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        transition: color 0.2s;
-      }
-
-      nav .links a:hover {
-        color: var(--accent);
-      }
-
-      /* ── HERO ── */
-      .hero {
-        min-height: 100vh;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        padding: 8rem 3rem 4rem;
-        max-width: 1200px;
-        margin: 0 auto;
-        position: relative;
-      }
-
-      .hero-eyebrow {
-        font-size: 0.8rem;
-        font-weight: 600;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: var(--accent);
-        margin-bottom: 1.5rem;
-        opacity: 0;
-        animation: fadeUp 0.6s ease forwards 0.2s;
-      }
-
-      .hero h1 {
-        font-family: var(--serif);
-        font-size: clamp(3rem, 7vw, 5.5rem);
-        line-height: 1.05;
-        letter-spacing: -0.03em;
-        max-width: 800px;
-        opacity: 0;
-        animation: fadeUp 0.6s ease forwards 0.4s;
-      }
-
-      .hero h1 em {
-        font-style: italic;
-        color: var(--accent);
-      }
-
-      .hero-desc {
-        margin-top: 2rem;
-        font-size: 1.15rem;
-        color: var(--muted);
-        max-width: 540px;
-        line-height: 1.7;
-        opacity: 0;
-        animation: fadeUp 0.6s ease forwards 0.6s;
-      }
-
-      .hero-meta {
-        margin-top: 3rem;
-        display: flex;
-        gap: 3rem;
-        flex-wrap: wrap;
-        opacity: 0;
-        animation: fadeUp 0.6s ease forwards 0.8s;
-      }
-
-      .hero-meta .meta-item {
-        display: flex;
-        flex-direction: column;
-        gap: 0.2rem;
-      }
-
-      .meta-label {
-        font-size: 0.7rem;
-        font-weight: 600;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-        color: var(--muted);
-      }
-
-      .meta-value {
-        font-size: 1rem;
-        font-weight: 500;
-        color: var(--fg);
-      }
-
-      .scroll-hint {
-        position: absolute;
-        bottom: 2.5rem;
-        left: 3rem;
-        font-size: 0.75rem;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-        color: var(--muted);
-        opacity: 0;
-        animation: fadeUp 0.6s ease forwards 1s;
-      }
-
-      .scroll-hint::before {
-        content: "";
-        display: inline-block;
-        width: 1px;
-        height: 32px;
-        background: var(--accent);
-        margin-right: 0.75rem;
-        vertical-align: middle;
-        animation: pulse 2s ease-in-out infinite;
-      }
-
-      /* ── SECTIONS ── */
-      section {
-        padding: 6rem 3rem;
-        max-width: 1200px;
-        margin: 0 auto;
-      }
-
-      .section-label {
-        font-size: 0.7rem;
-        font-weight: 600;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        color: var(--accent);
-        margin-bottom: 0.75rem;
-      }
-
-      .section-title {
-        font-family: var(--serif);
-        font-size: clamp(2rem, 4vw, 3rem);
-        letter-spacing: -0.02em;
-        margin-bottom: 3rem;
-      }
-
-      /* ── ABOUT ── */
-      #about {
-        border-top: 1px solid var(--border);
-      }
-
-      .about-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 4rem;
-        align-items: start;
-      }
-
-      .about-text {
-        font-size: 1.05rem;
-        color: var(--muted);
-        line-height: 1.8;
-      }
-
-      .about-text p + p {
-        margin-top: 1.25rem;
-      }
-
-      .about-photo {
-        width: 100%;
-        max-width: 260px;
-        border-radius: 12px;
-        border: 1px solid var(--border);
-        object-fit: cover;
-        aspect-ratio: 1;
-      }
-
-      .about-photo-col {
-        display: flex;
-        align-items: flex-start;
-        justify-content: center;
-      }
-
-      .project-img {
-        width: 100%;
-        height: 160px;
-        object-fit: cover;
-        border-radius: 8px;
-        margin-bottom: 1rem;
-        border: 1px solid var(--border);
-      }
-
-      .skills-cloud {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-      }
-
-      .skill-tag {
-        padding: 0.45rem 1rem;
-        border: 1px solid var(--border);
-        border-radius: 100px;
-        font-size: 0.8rem;
-        font-weight: 500;
-        color: var(--fg);
-        background: var(--card);
-        transition: all 0.2s;
-      }
-
-      .skill-tag:hover {
-        border-color: var(--accent);
-        color: var(--accent);
-        transform: translateY(-1px);
-      }
-
-      .skill-tag.highlight {
-        background: var(--accent);
-        color: white;
-        border-color: var(--accent);
-      }
-
-      /* ── EXPERIENCE ── */
-      #experience {
-        border-top: 1px solid var(--border);
-      }
-
-      .timeline {
-        display: flex;
-        flex-direction: column;
-        gap: 0;
-      }
-
-      .timeline-item {
-        display: grid;
-        grid-template-columns: 200px 1fr;
-        gap: 3rem;
-        padding: 2.5rem 0;
-        border-bottom: 1px solid var(--border);
-        transition: background 0.3s;
-      }
-
-      .timeline-item:first-child {
-        border-top: none;
-      }
-
-      .timeline-date {
-        font-size: 0.8rem;
-        font-weight: 500;
-        color: var(--muted);
-        padding-top: 0.3rem;
-        letter-spacing: 0.02em;
-      }
-
-      .timeline-content h3 a:hover,
-      .project-card h3 a:hover,
-      .timeline-company a:hover {
-        text-decoration: underline;
-        text-decoration-color: var(--accent);
-        text-underline-offset: 3px;
-      }
-
-      .timeline-content h3 {
-        font-family: var(--serif);
-        font-size: 1.35rem;
-        margin-bottom: 0.3rem;
-        letter-spacing: -0.01em;
-      }
-
-      .timeline-company {
-        font-size: 0.9rem;
-        font-weight: 500;
-        color: var(--accent);
-        margin-bottom: 0.75rem;
-      }
-
-      .timeline-desc {
-        font-size: 0.9rem;
-        color: var(--muted);
-        line-height: 1.7;
-        max-width: 560px;
-      }
-
-      .timeline-techs {
-        margin-top: 0.75rem;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.35rem;
-      }
-
-      .timeline-tech {
-        font-size: 0.7rem;
-        font-weight: 600;
-        padding: 0.25rem 0.6rem;
-        border-radius: 4px;
-        background: rgba(196, 93, 62, 0.08);
-        color: var(--accent);
-        letter-spacing: 0.02em;
-      }
-
-      /* ── SUB-TIMELINE (grouped roles) ── */
-      .timeline-sub {
-        margin-top: 1rem;
-        padding-left: 1rem;
-        border-left: 2px solid var(--border);
-        display: flex;
-        flex-direction: column;
-        gap: 0;
-      }
-
-      .sub-role {
-        padding: 0.75rem 0 0.75rem 1rem;
-        position: relative;
-      }
-
-      .sub-role + .sub-role {
-        border-top: 1px solid var(--border);
-      }
-
-      .sub-role::before {
-        content: "";
-        position: absolute;
-        left: -1.35rem;
-        top: 1.15rem;
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: var(--border);
-        border: 2px solid var(--bg);
-      }
-
-      .sub-role:first-child::before {
-        background: var(--accent);
-      }
-
-      .sub-role-title {
-        font-family: var(--serif);
-        font-size: 1rem;
-        margin-bottom: 0.1rem;
-      }
-
-      .sub-role-date {
-        font-size: 0.75rem;
-        color: var(--muted);
-      }
-
-      /* ── PROJECTS ── */
-      #projects {
-        border-top: 1px solid var(--border);
-      }
-
-      .projects-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 1.5rem;
-      }
-
-      .project-card {
-        background: var(--card);
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 2rem;
-        transition: all 0.3s;
-        position: relative;
-        overflow: hidden;
-      }
-
-      .project-card::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 3px;
-        background: var(--accent);
-        transform: scaleX(0);
-        transform-origin: left;
-        transition: transform 0.3s;
-      }
-
-      .project-card:hover::before {
-        transform: scaleX(1);
-      }
-      .project-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.06);
-      }
-
-      .project-card h3 {
-        font-family: var(--serif);
-        font-size: 1.2rem;
-        margin-bottom: 0.5rem;
-      }
-
-      .project-card .project-date {
-        font-size: 0.75rem;
-        color: var(--muted);
-        margin-bottom: 0.75rem;
-      }
-
-      .project-card p {
-        font-size: 0.88rem;
-        color: var(--muted);
-        line-height: 1.65;
-      }
-
-      /* ── EDUCATION ── */
-      #education {
-        border-top: 1px solid var(--border);
-      }
-
-      .edu-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 2rem;
-      }
-
-      .edu-card {
-        background: var(--card);
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 2rem;
-      }
-
-      .edu-card h3 {
-        font-family: var(--serif);
-        font-size: 1.15rem;
-        margin-bottom: 0.25rem;
-      }
-
-      .edu-card .edu-program {
-        font-size: 0.85rem;
-        color: var(--accent);
-        font-weight: 500;
-        margin-bottom: 0.5rem;
-      }
-
-      .edu-card p {
-        font-size: 0.85rem;
-        color: var(--muted);
-        line-height: 1.6;
-      }
-
-      /* ── VOLUNTEERING ── */
-      #volunteering {
-        border-top: 1px solid var(--border);
-      }
-
-      .vol-list {
-        display: flex;
-        flex-direction: column;
-        gap: 1.5rem;
-      }
-
-      .vol-item {
-        display: grid;
-        grid-template-columns: 200px 1fr;
-        gap: 3rem;
-        padding-bottom: 1.5rem;
-        border-bottom: 1px solid var(--border);
-      }
-
-      .vol-item:last-child {
-        border-bottom: none;
-      }
-
-      .vol-item .vol-date {
-        font-size: 0.8rem;
-        color: var(--muted);
-        padding-top: 0.2rem;
-      }
-
-      .vol-item h3 {
-        font-family: var(--serif);
-        font-size: 1.1rem;
-        margin-bottom: 0.15rem;
-      }
-
-      .vol-item .vol-org {
-        font-size: 0.85rem;
-        color: var(--accent);
-        font-weight: 500;
-      }
-
-      /* ── FOOTER ── */
-      footer {
-        border-top: 1px solid var(--border);
-        padding: 3rem;
-        max-width: 1200px;
-        margin: 0 auto;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-      }
-
-      footer .footer-name {
-        font-family: var(--serif);
-        font-size: 1rem;
-        color: var(--fg);
-      }
-
-      footer .footer-links {
-        display: flex;
-        gap: 1.5rem;
-        list-style: none;
-      }
-
-      footer .footer-links a {
-        font-size: 0.8rem;
-        color: var(--muted);
-        text-decoration: none;
-        font-weight: 500;
-        transition: color 0.2s;
-      }
-
-      footer .footer-links a:hover {
-        color: var(--accent);
-      }
-
-      /* ── ANIMATIONS ── */
-      @keyframes fadeUp {
-        from {
-          opacity: 0;
-          transform: translateY(20px);
-        }
-        to {
-          opacity: 1;
-          transform: translateY(0);
-        }
-      }
-
-      @keyframes pulse {
-        0%,
-        100% {
-          opacity: 1;
-        }
-        50% {
-          opacity: 0.3;
-        }
-      }
-
-      /* ── RESPONSIVE ── */
-      @media (max-width: 768px) {
-        nav {
-          padding: 1rem 1.5rem;
-        }
-        nav .links {
-          gap: 1rem;
-        }
-        nav .links a {
-          font-size: 0.75rem;
-        }
-        .hero {
-          padding: 7rem 1.5rem 3rem;
-        }
-        section {
-          padding: 4rem 1.5rem;
-        }
-        .about-grid {
-          grid-template-columns: 1fr;
-          gap: 2rem;
-        }
-        .timeline-item {
-          grid-template-columns: 1fr;
-          gap: 0.5rem;
-        }
-        .projects-grid {
-          grid-template-columns: 1fr;
-        }
-        .edu-grid {
-          grid-template-columns: 1fr;
-        }
-        .vol-item {
-          grid-template-columns: 1fr;
-          gap: 0.5rem;
-        }
-        .hero-meta {
-          gap: 1.5rem;
-        }
-        footer {
-          flex-direction: column;
-          gap: 1.5rem;
-          text-align: center;
-        }
-        .scroll-hint {
-          display: none;
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <nav>
-      <a href="#" class="logo">Sabrina Reyes</a>
-      <ul class="links">
-        <li><a href="#about">About</a></li>
-        <li><a href="#experience">Experience</a></li>
-        <li><a href="#projects">Projects</a></li>
-        <li><a href="#education">Education</a></li>
-        <li>
-          <a href="https://www.linkedin.com/in/sab-reyes" target="_blank"
-            >LinkedIn</a
-          >
-        </li>
-        <li>
-          <a href="https://github.com/sabrinaspage" target="_blank">GitHub</a>
-        </li>
-      </ul>
-    </nav>
-
-    <!-- ── HERO ── -->
-    <header class="hero">
-      <p class="hero-eyebrow">Software Engineer</p>
-      <h1>Sabrina Reyes<br /><em>I build things for the web.</em></h1>
-      <p class="hero-desc">
-        I'm a software engineer specializing in building (and occasionally
-        designing) exceptional digital experiences. Currently focused on
-        accessible, human-centered products.
-      </p>
-      <div class="hero-meta">
-        <div class="meta-item">
-          <span class="meta-label">Current</span>
-          <span class="meta-value">Software Engineer 2 @ Hiscox Insurance</span>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Sabrina Reyes — Software Engineer</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #2a2126;
+      --ink: #2b1f1a;
+      --ink-light: #fdf6ee;
+      --ink-dim: rgba(253, 244, 234, 0.72);
+      --glass: rgba(34, 24, 23, 0.80);
+      --border: rgba(255, 226, 198, 0.24);
+      --serif: "DM Serif Display", Georgia, serif;
+      --sans: "Instrument Sans", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      touch-action: none;
+      background: #2a2126;
+      color: var(--ink-light);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #canvas-host {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      overflow: hidden;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    #canvas-host canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .frame-chrome {
+      position: fixed;
+      inset: 12px;
+      z-index: 5;
+      pointer-events: none;
+      border: 1px solid rgba(255, 234, 210, 0.14);
+    }
+    .frame-chrome::before,
+    .frame-chrome::after {
+      content: "";
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-color: rgba(255, 214, 174, 0.5);
+      border-style: solid;
+    }
+    .frame-chrome::before { top: -1px; left: -1px; border-width: 1px 0 0 1px; }
+    .frame-chrome::after  { bottom: -1px; right: -1px; border-width: 0 1px 1px 0; }
+
+    .top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 15;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 24px 28px;
+      pointer-events: none;
+    }
+
+    .brand {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .brand h1 {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(1.5rem, 2.8vw, 2.15rem);
+      color: #fff8f0;
+      text-shadow: 0 2px 16px rgba(32, 18, 14, 0.55);
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      line-height: 1.05;
+    }
+
+    .brand .sub {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: rgba(255, 240, 224, 0.78);
+      text-shadow: 0 1px 10px rgba(28, 16, 12, 0.5);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .back-btn {
+      pointer-events: auto;
+      appearance: none;
+      background: rgba(34, 24, 22, 0.76);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      color: var(--ink-light);
+      border-radius: 4px;
+      padding: 8px 14px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      gap: 7px;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+
+    .back-btn.visible { display: inline-flex; }
+    .back-btn:hover {
+      background: rgba(58, 38, 32, 0.90);
+      border-color: rgba(255, 210, 172, 0.65);
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .hud-chip {
+      pointer-events: auto;
+      appearance: none;
+      background: rgba(34, 24, 22, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      color: var(--ink-light);
+      border-radius: 4px;
+      padding: 6px 11px;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+
+    .hud-chip:hover {
+      background: rgba(58, 38, 32, 0.90);
+      border-color: rgba(255, 210, 172, 0.65);
+    }
+
+    .hud-chip.active {
+      background: rgba(196, 126, 86, 0.35);
+      border-color: rgba(255, 214, 178, 0.72);
+    }
+
+    /* Projected Labels Layer */
+    #labels-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 9;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    /* Invisible clickable hit-zone right over each 3D sand-carved word */
+    .sand-word {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+      font-family: var(--serif);
+      font-size: clamp(1.1rem, 2.0vw, 1.65rem);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: transparent;
+      padding: 14px 26px;
+      border-radius: 999px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .sand-word:hover {
+      border-color: rgba(255, 236, 212, 0.35);
+      background: rgba(255, 232, 204, 0.08);
+    }
+
+    .sand-word.moonlit:hover {
+      border-color: rgba(196, 210, 255, 0.38);
+      background: rgba(180, 200, 255, 0.08);
+    }
+
+    .sand-word.crow {
+      font-size: 0.9rem;
+      font-family: var(--mono);
+      letter-spacing: 0.14em;
+      padding: 10px 20px;
+    }
+
+    /* Turret / child item pins on a built sandcastle */
+    .castle-pin {
+      position: absolute;
+      transform: translate(-50%, -120%);
+      pointer-events: auto;
+      cursor: pointer;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #fff7ee;
+      background: rgba(34, 24, 22, 0.74);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 222, 192, 0.34);
+      padding: 4px 9px;
+      border-radius: 4px;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+    }
+    .castle-pin .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .castle-pin:hover,
+    .castle-pin.active {
+      background: rgba(62, 40, 32, 0.94);
+      border-color: rgba(255, 218, 180, 0.82);
+      transform: translate(-50%, -128%);
+    }
+
+    /* Detail Card */
+    .detail-card {
+      position: fixed;
+      z-index: 20;
+      width: min(370px, calc(100vw - 32px));
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 18px 20px;
+      box-shadow: 0 22px 60px rgba(18, 10, 8, 0.55);
+      color: var(--ink-light);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.24s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      top: 86px;
+      right: 28px;
+    }
+
+    .detail-card.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .detail-kicker {
+      font-family: var(--mono);
+      font-size: 0.67rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+
+    .detail-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 5px;
+    }
+
+    .detail-card h2 {
+      font-family: var(--serif);
+      font-size: 1.32rem;
+      font-weight: 400;
+      color: #fff;
+      line-height: 1.2;
+    }
+
+    .detail-close {
+      appearance: none;
+      background: transparent;
+      border: 1px solid rgba(255, 224, 198, 0.28);
+      color: var(--ink-light);
+      width: 24px;
+      height: 24px;
+      border-radius: 3px;
+      font-size: 0.95rem;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .detail-meta {
+      font-family: var(--mono);
+      font-size: 0.71rem;
+      color: var(--ink-dim);
+      margin-bottom: 11px;
+    }
+
+    .detail-desc {
+      font-size: 0.87rem;
+      line-height: 1.58;
+      color: rgba(255, 245, 236, 0.9);
+      margin-bottom: 12px;
+    }
+
+    .detail-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+
+    .detail-tag {
+      font-family: var(--mono);
+      font-size: 0.67rem;
+      padding: 3px 8px;
+      border-radius: 3px;
+      background: rgba(255, 226, 198, 0.10);
+      border: 1px solid rgba(255, 226, 198, 0.22);
+      color: #fde8d5;
+    }
+
+    .detail-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: #ffd3ad;
+      text-decoration: none;
+      border-bottom: 1px solid rgba(255, 211, 173, 0.45);
+      padding-bottom: 2px;
+    }
+
+    .detail-link:hover {
+      color: #fff;
+      border-bottom-color: #fff;
+    }
+
+    .bottom-strip {
+      position: fixed;
+      bottom: 20px;
+      left: 28px;
+      right: 28px;
+      z-index: 12;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(255, 240, 226, 0.66);
+      text-shadow: 0 1px 8px rgba(24, 14, 12, 0.5);
+    }
+
+    /* Optional Plain-Text Resume Modal */
+    .resume-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(16, 12, 14, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .resume-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .resume-sheet {
+      width: min(740px, 100%);
+      max-height: min(86vh, 880px);
+      overflow-y: auto;
+      background: #1c1617;
+      border: 1px solid rgba(255, 226, 198, 0.24);
+      border-radius: 8px;
+      padding: 28px 32px;
+      box-shadow: 0 28px 80px rgba(8, 5, 6, 0.7);
+      color: #f6ede4;
+      user-select: text;
+    }
+    .resume-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(255, 226, 198, 0.16);
+      margin-bottom: 20px;
+    }
+    .resume-top h2 {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: 1.85rem;
+      color: #fff8f0;
+      line-height: 1.1;
+    }
+    .resume-top .resume-sub {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: rgba(255, 236, 218, 0.72);
+      margin-top: 6px;
+      letter-spacing: 0.04em;
+    }
+    .resume-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .resume-section {
+      margin-bottom: 22px;
+    }
+    .resume-section h3 {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #f3c196;
+      margin-bottom: 10px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid rgba(255, 226, 198, 0.10);
+    }
+    .resume-item {
+      margin-bottom: 13px;
+    }
+    .resume-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .resume-item-title {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: #fff;
+    }
+    .resume-item-meta {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: rgba(255, 236, 218, 0.66);
+    }
+    .resume-item-desc {
+      font-size: 0.87rem;
+      line-height: 1.55;
+      color: rgba(248, 238, 228, 0.88);
+      margin-top: 4px;
+    }
+    .resume-item-link {
+      display: inline-block;
+      margin-top: 4px;
+      font-family: var(--mono);
+      font-size: 0.73rem;
+      color: #ffd3ad;
+      text-decoration: none;
+      border-bottom: 1px solid rgba(255, 211, 173, 0.35);
+    }
+    .resume-item-link:hover {
+      color: #fff;
+      border-bottom-color: #fff;
+    }
+
+    @media (max-width: 680px) {
+      .resume-sheet { padding: 20px 18px; }
+      .resume-top { flex-direction: column; }
+      .frame-chrome { inset: 8px; }
+      .top-bar { padding: 16px 16px; gap: 10px; }
+      .top-right { flex: 1 1 auto; min-width: 0; gap: 6px; }
+      .hud-chip { font-size: 0.61rem; padding: 5px 7px; }
+      .detail-card {
+        top: auto;
+        right: 14px;
+        left: 14px;
+        bottom: 44px;
+        width: auto;
+        padding: 15px 16px;
+      }
+      .bottom-strip { left: 16px; right: 16px; bottom: 14px; font-size: 0.62rem; }
+      .coord-right { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-host"></div>
+  <div class="frame-chrome"></div>
+  <div id="labels-layer"></div>
+
+  <div class="top-bar">
+    <div>
+      <div class="brand" id="brandBlock">
+        <h1 id="btnTitle">Sabrina Reyes</h1>
+        <div class="sub">Software Engineer · NYC · Drawn in Sand</div>
+      </div>
+      <button class="back-btn" id="btnBack">← COLLAPSE BACK TO SHORE</button>
+    </div>
+    <div class="top-right">
+      <button class="hud-chip active" id="modePill" title="Switch between orbiting camera and dragging sand">HAND: ORBIT</button>
+      <button class="hud-chip" id="tidePill" title="Send a gentle tide wave across the beach to smooth sand drawings">SEND TIDE</button>
+      <button class="hud-chip" id="lightPill" title="Switch between Golden Dusk and Moonlit Sand">LIGHT: GOLDEN DUSK</button>
+      <button class="hud-chip" id="resumePill" title="Open clean plain-text resume view">RESUME</button>
+    </div>
+  </div>
+
+  <div class="detail-card" id="detailCard" aria-hidden="true">
+    <div class="detail-kicker" id="dKicker"></div>
+    <div class="detail-head">
+      <h2 id="dTitle"></h2>
+      <button class="detail-close" id="btnCloseCard" aria-label="Close">×</button>
+    </div>
+    <div class="detail-meta" id="dMeta"></div>
+    <p class="detail-desc" id="dDesc"></p>
+    <div class="detail-tags" id="dTags"></div>
+    <a class="detail-link" id="dLink" target="_blank" rel="noopener"></a>
+  </div>
+
+  <div class="bottom-strip">
+    <span id="bottomHint">DRAG TO TILT / ORBIT · SWITCH TO DRAG SAND TO CARVE · CLICK ANY WORD TO BUILD</span>
+    <span class="coord-right">SABRINASPAGE.COM // SANDCASTLES</span>
+  </div>
+
+  <div class="resume-backdrop" id="resumeModal" aria-hidden="true">
+    <div class="resume-sheet" role="dialog" aria-modal="true" aria-label="Sabrina Reyes Plain-Text Resume">
+      <div class="resume-top">
+        <div>
+          <h2>Sabrina Reyes</h2>
+          <div class="resume-sub">Software Engineer 2 · New York, NY · sabrinaspage.com</div>
         </div>
-        <div class="meta-item">
-          <span class="meta-label">Based in</span>
-          <span class="meta-value">Brooklyn, NY</span>
-        </div>
-        <div class="meta-item">
-          <span class="meta-label">Links</span>
-          <span class="meta-value"
-            ><a
-              href="https://github.com/sabrinaspage"
-              target="_blank"
-              style="color: var(--accent); text-decoration: none"
-              >GitHub</a
-            >
-            ·
-            <a
-              href="https://www.linkedin.com/in/sab-reyes"
-              target="_blank"
-              style="color: var(--accent); text-decoration: none"
-              >LinkedIn</a
-            >
-            ·
-            <a
-              href="/cdn-cgi/l/email-protection#295a484b5b4c504c5a1918694e44484045074a4644"
-              style="color: var(--accent); text-decoration: none"
-              >Email</a
-            ></span
-          >
+        <div class="resume-actions">
+          <button class="hud-chip" id="btnCopyResume">COPY TEXT</button>
+          <button class="hud-chip" id="btnCloseResume">CLOSE</button>
         </div>
       </div>
-      <div class="scroll-hint">Scroll to explore</div>
-    </header>
+      <div id="resumeBody"></div>
+    </div>
+  </div>
 
-    <!-- ── ABOUT ── -->
-    <section id="about">
-      <p class="section-label">01 — About</p>
-      <h2 class="section-title">Background</h2>
-      <div class="about-grid">
-        <div class="about-text">
-          <p>
-            Hi stranger! My name is Sabrina. I've been coding for several years
-            now, starting back in college and continuing into my current role at
-            <a
-              href="https://www.hiscox.com/"
-              target="_blank"
-              style="color: var(--accent)"
-              >Hiscox Insurance</a
-            >.
-          </p>
-          <p>
-            Before studying Computer Science, I was fascinated by the research
-            and exploration side of technology. I'll admit, I didn't quite
-            connect the dots between science and computer science at first — I
-            had no idea programming would play such a big role! Now, coding is
-            one of my favorite activities.
-          </p>
-          <p>
-            My first introduction to coding came way before college: in middle
-            school, on
-            <a
-              href="https://www.neopets.com/"
-              target="_blank"
-              rel="noopener noreferrer"
-              style="color: var(--accent)"
-              >Neopets</a
-            >. Each Neopet had its own customizable HTML "pet page", and I spent
-            hours adding fun designs and styling them with CSS. That's also how
-            I discovered Photoshop, which probably explains why I still enjoy
-            using design tools like Canva today.
-          </p>
-          <p>
-            Neopets may have started as a simple online game, but it's what
-            ignited my love for creating, designing, and ultimately — software
-            engineering.
-          </p>
-        </div>
-        <div class="about-photo-col">
-          
-        </div>
-      </div>
-      <div style="margin-top: 2.5rem">
-        <p class="section-label" style="margin-bottom: 1rem">Core Skills</p>
-        <div class="skills-cloud">
-          <span class="skill-tag highlight">React.js</span>
-          <span class="skill-tag highlight">NestJS</span>
-          <span class="skill-tag highlight">Prisma ORM</span>
-          <span class="skill-tag highlight">TypeScript</span>
-          <span class="skill-tag">Next.js</span>
-          <span class="skill-tag">Material-UI</span>
-          <span class="skill-tag">Tailwind CSS</span>
-          <span class="skill-tag">Apache Kafka</span>
-          <span class="skill-tag">PostgreSQL</span>
-          <span class="skill-tag">Git</span>
-          <span class="skill-tag">Python</span>
-          <span class="skill-tag">AWS</span>
-          <span class="skill-tag">Anthropic Claude</span>
-          <span class="skill-tag">AI Pair Programming</span>
-          <span class="skill-tag">Airtable</span>
-          <span class="skill-tag">Data Analysis</span>
-          <span class="skill-tag">Ruby on Rails</span>
-        </div>
-      </div>
-    </section>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://esm.sh/three@0.170.0",
+        "three/addons/": "https://esm.sh/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
 
-    <!-- ── EXPERIENCE ── -->
-    <section id="experience">
-      <p class="section-label">02 — Experience</p>
-      <h2 class="section-title">Career</h2>
-      <div class="timeline">
-        <div class="timeline-item">
-          <div class="timeline-date" data-start="2026-05" data-end="present">
-            May 2026 — Present<br /><span
-              class="duration"
-              style="font-size: 0.75rem; color: var(--accent)"
-            ></span>
-          </div>
-          <div class="timeline-content">
-            <h3>
-              <a
-                href="https://www.hiscox.com"
-                target="_blank"
-                style="color: inherit; text-decoration: none"
-                >Hiscox Insurance</a
-              >
-            </h3>
-            <div class="timeline-company">Remote</div>
-            <div class="timeline-sub">
-              <div class="sub-role">
-                <div class="sub-role-title">Software Engineer 2</div>
-                <div class="sub-role-date">May 2026 — Present</div>
-              </div>
-            </div>
-          </div>
-        </div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-        <div class="timeline-item">
-          <div class="timeline-date" data-start="2021-06" data-end="2026-05">
-            Jun 2021 — May 2026<br /><span
-              class="duration"
-              style="font-size: 0.75rem; color: var(--accent)"
-            ></span>
-          </div>
-          <div class="timeline-content">
-            <h3>
-              <a
-                href="https://www.vouch.us"
-                target="_blank"
-                style="color: inherit; text-decoration: none"
-                >Vouch Insurance</a
-              >
-            </h3>
-            <div class="timeline-company">Remote</div>
-            <div class="timeline-techs">
-              <span class="timeline-tech">TypeScript</span>
-              <span class="timeline-tech">React</span>
-              <span class="timeline-tech">NestJS</span>
-              <span class="timeline-tech">Prisma</span>
-              <span class="timeline-tech">GraphQL</span>
-              <span class="timeline-tech">Kafka</span>
-              <span class="timeline-tech">Ruby on Rails</span>
-              <span class="timeline-tech">Material-UI</span>
-              <span class="timeline-tech">Jest</span>
-              <span class="timeline-tech">Docker</span>
-              <span class="timeline-tech">AWS</span>
-              <span class="timeline-tech">Claude Code</span>
-            </div>
-            <div class="timeline-sub">
-              <div class="sub-role">
-                <div class="sub-role-title">Software Engineer 2</div>
-                <div class="sub-role-date">Aug 2022 — May 2026</div>
-              </div>
-              <div class="sub-role">
-                <div class="sub-role-title">Software Engineer 1</div>
-                <div class="sub-role-date">Jun 2021 — Aug 2022</div>
-              </div>
-            </div>
-          </div>
-        </div>
+    // ---- Sabrina's Real Sections + Signature Deterministic Sand Architecture ----
+    const SECTIONS = [
+      {
+        id: 'about',
+        label: 'About',
+        arch: 'nautilus',
+        color: '#f2a6b8',
+        pos: { x: -7.8, z: -3.2 },
+        mobilePos: { x: -2.1, z: -4.2 },
+        children: [
+          {
+            id: 'story', label: 'Story', pin: [-1.4, 1.6, -0.8],
+            title: "Hi stranger! I'm Sabrina.",
+            meta: 'Software Engineer 2 @ Hiscox Insurance · NYC',
+            desc: 'Building accessible, human-centered products for the web. First fell in love with coding in middle school customizing HTML & CSS Neopets pet pages and experimenting in Photoshop.',
+            tags: ['React.js', 'TypeScript', 'NestJS', 'PostgreSQL', 'Python'],
+            linkText: 'Visit Neopets ↗', linkUrl: 'https://www.neopets.com/'
+          },
+          {
+            id: 'skills', label: 'Skills', pin: [0.0, 2.25, 0.0],
+            title: 'Core Stack & Craft',
+            meta: 'Full-Stack Engineering & AI Workflows',
+            desc: 'End-to-end TypeScript web applications, distributed event pipelines, data modeling, and AI-assisted pair programming.',
+            tags: ['React.js', 'Next.js', 'NestJS', 'Prisma ORM', 'Kafka', 'AWS', 'Rails'],
+            linkText: '', linkUrl: ''
+          },
+          {
+            id: 'github', label: 'GitHub', pin: [-1.2, 1.25, 1.4],
+            title: 'GitHub · sabrinaspage',
+            meta: 'Open-source & personal builds',
+            desc: 'Code, experiments, web apps, and ongoing side projects.',
+            tags: ['GitHub'],
+            linkText: 'Open github.com/sabrinaspage ↗', linkUrl: 'https://github.com/sabrinaspage'
+          },
+          {
+            id: 'linkedin', label: 'LinkedIn', pin: [1.5, 1.4, 0.6],
+            title: 'LinkedIn',
+            meta: 'Sabrina Reyes · NYC',
+            desc: 'Career history, mentorship, and professional connections.',
+            tags: ['LinkedIn'],
+            linkText: 'Open LinkedIn profile ↗', linkUrl: 'https://www.linkedin.com/in/sab-reyes'
+          }
+        ]
+      },
+      {
+        id: 'projects',
+        label: 'Projects',
+        arch: 'castle',
+        color: '#8ecae6',
+        pos: { x: -0.2, z: -0.4 },
+        mobilePos: { x: 0.2, z: -0.4 },
+        children: [
+          {
+            id: 'robota', label: 'Robota', pin: [0.0, 2.85, 0.0],
+            title: 'Robota',
+            meta: 'Jun — Aug 2022',
+            desc: 'Platform connecting Ukrainians with employment opportunities and simplifying the recruitment process.',
+            tags: ['React.js'],
+            linkText: 'Open on Devpost ↗', linkUrl: 'https://devpost.com/software/robota-bs2pay'
+          },
+          {
+            id: 'skript', label: 'Skript', pin: [-2.1, 2.05, -1.7],
+            title: 'Skript',
+            meta: 'Selected Project',
+            desc: 'Distraction-aware Zoom web app with real-time facial sentiment analysis, automated recording, transcription, and intelligent Q&A.',
+            tags: ['Full Stack', 'Computer Vision'],
+            linkText: 'Open on Devpost ↗', linkUrl: 'https://devpost.com/software/skript'
+          },
+          {
+            id: 'futerview', label: 'Futerview', pin: [2.1, 2.05, -1.7],
+            title: 'Futerview',
+            meta: 'Jun 2022',
+            desc: 'Interview preparation web app built to help students improve their performance in technical and behavioral interviews.',
+            tags: ['React.js', 'Material-UI'],
+            linkText: 'Open on Devpost ↗', linkUrl: 'https://devpost.com/software/futerview-lxowmr'
+          },
+          {
+            id: 'landlorde', label: 'Landlorde', pin: [-2.1, 1.95, 1.7],
+            title: 'Landlorde',
+            meta: 'Apr — Jun 2023 · Out in Tech Mentorship',
+            desc: 'Production-ready REST microservice for landlord-tenant maintenance tracking, designed with mentorship from a Strava engineering manager.',
+            tags: ['TypeScript', 'Next.js', 'PostgreSQL'],
+            linkText: '', linkUrl: ''
+          },
+          {
+            id: 'creaitivity', label: 'CreAItivity', pin: [2.1, 1.95, 1.7],
+            title: 'CreAItivity — AI Ethics Fellow',
+            meta: "Mar — Apr 2021 · People's Choice Award",
+            desc: 'Researched misinformation with a cohort and built a Twitter bot educating users on how false information spreads. Won People\'s Choice among 16 cohorts.',
+            tags: ['AI Ethics', 'Research'],
+            linkText: '', linkUrl: ''
+          }
+        ]
+      },
+      {
+        id: 'experience',
+        label: 'Experience',
+        arch: 'terraces',
+        color: '#c8b6ff',
+        pos: { x: -6.4, z: 3.8 },
+        mobilePos: { x: -1.6, z: 6.2 },
+        children: [
+          {
+            id: 'hiscox', label: 'Hiscox', pin: [0.0, 2.55, -0.1],
+            title: 'Hiscox Insurance',
+            meta: 'Software Engineer 2 · May 2026 — Present · Remote',
+            desc: 'Building accessible, human-centered web products and engineering systems.',
+            tags: ['Software Engineer 2', 'Remote'],
+            linkText: 'hiscox.com ↗', linkUrl: 'https://www.hiscox.com'
+          },
+          {
+            id: 'vouch', label: 'Vouch', pin: [-1.7, 1.9, 0.5],
+            title: 'Vouch Insurance',
+            meta: 'Software Engineer 2 & 1 · Jun 2021 — May 2026 · Remote',
+            desc: 'Five years shipping full-stack insurance platform features across TypeScript, React, NestJS, Prisma, GraphQL, Kafka, and Rails.',
+            tags: ['TypeScript', 'React', 'NestJS', 'Prisma', 'GraphQL', 'Kafka', 'AWS'],
+            linkText: 'vouch.us ↗', linkUrl: 'https://www.vouch.us'
+          },
+          {
+            id: 'beyond', label: 'Beyond', pin: [1.65, 1.65, 0.6],
+            title: 'Full Stack Developer · Beyond',
+            meta: 'Jun 2020 — Jan 2021 · Formerly Brooklyness',
+            desc: 'Engineered an internal real-time electric scooter dashboard for a 10-engineer ops team and built a custom purchase/repair/upgrade workflow.',
+            tags: ['React', 'Next.js', 'TypeScript', 'PostgreSQL', 'AWS'],
+            linkText: 'bebeyond.co ↗', linkUrl: 'https://bebeyond.co'
+          },
+          {
+            id: 'columbia', label: 'Columbia IT', pin: [-1.1, 1.25, -1.6],
+            title: 'Systems Development Intern · Columbia IT',
+            meta: 'Feb 2021 — Jun 2021',
+            desc: 'Automated Confluence-to-Jira Epic migration with Python and JQL, and contributed to open-source Redivis CSV transfer software.',
+            tags: ['Python', 'JQL', 'Jira', 'Confluence'],
+            linkText: 'cuit.columbia.edu ↗', linkUrl: 'https://cuit.columbia.edu'
+          },
+          {
+            id: 'dowjones', label: 'Dow Jones', pin: [1.25, 1.15, -1.5],
+            title: 'Data Science & Analytics Intern · Dow Jones',
+            meta: 'Jan 2020',
+            desc: 'Data analysis internship focused on analytical tooling and insights.',
+            tags: ['Data Analysis'],
+            linkText: 'dowjones.com ↗', linkUrl: 'https://www.dowjones.com'
+          }
+        ]
+      },
+      {
+        id: 'education',
+        label: 'Education',
+        arch: 'ziggurat',
+        color: '#98e2c6',
+        pos: { x: 6.2, z: 4.1 },
+        mobilePos: { x: 0.8, z: 9.6 },
+        children: [
+          {
+            id: 'ccny', label: 'CCNY', pin: [0.0, 2.55, 0.0],
+            title: 'The City College of New York',
+            meta: 'Computer Science',
+            desc: 'Secretary of CCNY SWE (Fall 2022). Web Design and Social Media Chair of CCNY SWE (Fall 2021 — Spring 2022).',
+            tags: ['Computer Science', 'CCNY SWE'],
+            linkText: '', linkUrl: ''
+          },
+          {
+            id: 'codepath', label: 'CodePath', pin: [-1.65, 1.55, 0.85],
+            title: 'CodePath Cyber Security',
+            meta: 'Passed with Honors (110%) · 2021',
+            desc: 'Intro to Cyber Security, Computer & Information Systems Security / Information Assurance.',
+            tags: ['Cyber Security', '110% Honors'],
+            linkText: '', linkUrl: ''
+          },
+          {
+            id: 'claudecode', label: 'Claude Code', pin: [1.65, 1.55, 0.85],
+            title: 'Claude Code In Action',
+            meta: 'Skilljar by Gainsight · Mar 2026',
+            desc: 'Training on Claude Code for AI-assisted software development and coding assistant architecture.',
+            tags: ['AI Engineering'],
+            linkText: '', linkUrl: ''
+          },
+          {
+            id: 'googleai', label: 'Google AI', pin: [0.0, 1.55, -1.7],
+            title: 'Google AI Fundamentals',
+            meta: 'Google · Feb 2026 · Credential M3O4548DW6AB',
+            desc: 'Foundational AI systems and practical applications certification.',
+            tags: ['Google AI'],
+            linkText: '', linkUrl: ''
+          }
+        ]
+      },
+      {
+        id: 'community',
+        label: 'Community',
+        arch: 'courtyard',
+        color: '#ffcaa6',
+        pos: { x: 7.6, z: -1.6 },
+        mobilePos: { x: 0.9, z: 2.9 },
+        children: [
+          {
+            id: 'baruch', label: 'Baruch', pin: [-1.75, 1.85, -1.2],
+            title: 'Mentor · Baruch College',
+            meta: 'Mar 2026 — Present',
+            desc: 'Career mentor at the Starr Career Development Center.',
+            tags: ['Mentorship'],
+            linkText: '', linkUrl: ''
+          },
+          {
+            id: 'codeday', label: 'CodeDay', pin: [1.75, 1.85, -1.2],
+            title: 'Software Engineer Mentor · CodeDay',
+            meta: 'Jan — Feb 2026',
+            desc: 'Mentored students building and shipping real-world software projects.',
+            tags: ['Mentorship', 'Engineering'],
+            linkText: '', linkUrl: ''
+          },
+          {
+            id: 'ethicaltech', label: 'Ethical Tech', pin: [1.75, 1.75, 1.35],
+            title: 'Fellow · The Ethical Tech Project',
+            meta: 'Apr — Jun 2025',
+            desc: 'Explored responsible and human-centered technology design.',
+            tags: ['Fellowship', 'Ethics'],
+            linkText: '', linkUrl: ''
+          },
+          {
+            id: 'leopard', label: 'Leopard.FYI', pin: [-1.75, 1.75, 1.35],
+            title: 'Community Member · Leopard.FYI',
+            meta: 'Dec 2025 — Present',
+            desc: 'Active community member supporting women & non-binary engineers.',
+            tags: ['Community'],
+            linkText: '', linkUrl: ''
+          }
+        ]
+      },
+      {
+        id: 'crowtide',
+        label: 'Crowtide',
+        arch: 'beacon',
+        color: '#f4b056',
+        isCrow: true,
+        pos: { x: 5.4, z: -6.6 },
+        mobilePos: { x: 1.9, z: -7.8 },
+        children: [
+          {
+            id: 'crowhome', label: 'crowtide.com', pin: [0.0, 2.75, 0.0],
+            title: 'Crowtide',
+            meta: 'Tide-line sand tower',
+            desc: "Crow's midnight attic and Tidepool creative builds across the water.",
+            tags: ['crowtide.com'],
+            linkText: 'Visit crowtide.com ↗', linkUrl: 'https://crowtide.com'
+          }
+        ]
+      }
+    ];
 
-        <div class="timeline-item">
-          <div class="timeline-date">Jun 2020 — Jan 2021</div>
-          <div class="timeline-content">
-            <h3>Full Stack Developer</h3>
-            <div class="timeline-company">
-              <a
-                href="https://bebeyond.co"
-                target="_blank"
-                style="color: var(--accent); text-decoration: none"
-                >Beyond</a
-              >
-              (formerly Brooklyness)
-            </div>
-            <p class="timeline-desc">
-              Engineered an internal dashboard for real-time electrical scooter
-              data serving a ten-engineer ops team. Built a custom request form
-              for scooter purchase, repair, and upgrade submissions from concept
-              to production.
-            </p>
-            <div class="timeline-techs">
-              <span class="timeline-tech">React</span>
-              <span class="timeline-tech">TypeScript</span>
-              <span class="timeline-tech">Next.js</span>
-              <span class="timeline-tech">Tailwind</span>
-              <span class="timeline-tech">PostgreSQL</span>
-              <span class="timeline-tech">AWS</span>
-            </div>
-          </div>
-        </div>
+    // ---- Three.js Setup ----
+    const host = document.getElementById('canvas-host');
+    const scene = new THREE.Scene();
 
-        <div class="timeline-item">
-          <div class="timeline-date">Feb 2021 — Jun 2021</div>
-          <div class="timeline-content">
-            <h3>Systems Development Intern</h3>
-            <div class="timeline-company">
-              <a
-                href="https://cuit.columbia.edu"
-                target="_blank"
-                style="color: var(--accent); text-decoration: none"
-                >Columbia University IT</a
-              >
-            </div>
-            <p class="timeline-desc">
-              Automated migration of Confluence content into Jira Epics using
-              Python and JQL. Contributed to Redivis open-source software for
-              CSV file transfer.
-            </p>
-            <div class="timeline-techs">
-              <span class="timeline-tech">Python</span>
-              <span class="timeline-tech">JQL</span>
-              <span class="timeline-tech">Confluence</span>
-              <span class="timeline-tech">Jira</span>
-            </div>
-          </div>
-        </div>
+    const isMobile = window.innerWidth <= 680;
+    const isPortrait = window.innerWidth < window.innerHeight * 0.85;
+    if (isPortrait) {
+      for (const sec of SECTIONS) {
+        if (sec.mobilePos) sec.pos = sec.mobilePos;
+      }
+    }
+    const camera = new THREE.PerspectiveCamera(
+      isMobile ? 50 : 38,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      160
+    );
+    const HOME_CAM = isPortrait
+      ? new THREE.Vector3(0.0, 29.5, 22.8)
+      : (isMobile ? new THREE.Vector3(0.0, 30.0, 22.0) : new THREE.Vector3(0.0, 26.5, 19.5));
+    const HOME_TARGET = isPortrait
+      ? new THREE.Vector3(0.0, 0.2, 1.2)
+      : new THREE.Vector3(0.0, 0.2, 0.0);
+    camera.position.copy(HOME_CAM);
 
-        <div class="timeline-item">
-          <div class="timeline-date">Jan 2020</div>
-          <div class="timeline-content">
-            <h3>Data Science & Analytics Intern</h3>
-            <div class="timeline-company">
-              <a
-                href="https://www.dowjones.com"
-                target="_blank"
-                style="color: var(--accent); text-decoration: none"
-                >Dow Jones</a
-              >
-            </div>
-            <div class="timeline-techs">
-              <span class="timeline-tech">Data Analysis</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    host.appendChild(renderer.domElement);
 
-    <!-- ── PROJECTS ── -->
-    <section id="projects">
-      <p class="section-label">03 — Projects & Fellowships</p>
-      <h2 class="section-title">Selected Work</h2>
-      <div class="projects-grid">
-        <div class="project-card">
-          <a href="https://devpost.com/software/skript" target="_blank"
-            ><img
-              src="data:image/jpeg;base64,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"
-              alt="Skript"
-              class="project-img"
-          /></a>
-          <h3>
-            <a
-              href="https://devpost.com/software/skript"
-              target="_blank"
-              style="color: inherit; text-decoration: none"
-              >Skript</a
-            >
-          </h3>
-          <p class="project-date">Project</p>
-          <p>
-            Distraction-aware Zoom web app with real-time facial/sentiment
-            analysis, automated recording, transcription, and intelligent Q&A.
-          </p>
-          <div class="timeline-techs" style="margin-top: 0.75rem">
-            <span class="timeline-tech">Full Stack</span>
-            <span class="timeline-tech">Computer Vision</span>
-          </div>
-        </div>
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.rotateSpeed = 0.55;
+    controls.zoomSpeed = 1.4;
+    controls.minDistance = 5.5;
+    controls.maxDistance = 52;
+    controls.minPolarAngle = 0.06;
+    controls.maxPolarAngle = Math.PI * 0.475;
+    controls.target.copy(HOME_TARGET);
+    controls.enableRotate = true;
+    controls.enablePan = false;
+    controls.mouseButtons = {
+      LEFT: THREE.MOUSE.ROTATE,
+      MIDDLE: THREE.MOUSE.DOLLY,
+      RIGHT: THREE.MOUSE.ROTATE
+    };
 
-        <div class="project-card">
-          <h3>Landlorde</h3>
-          <p class="project-date">Apr — Jun 2023 · Out in Tech Mentorship</p>
-          <p>
-            Production-ready REST microservice for landlord–tenant maintenance
-            tracking, designed with system design mentorship under an
-            engineering manager at Strava.
-          </p>
-          <div class="timeline-techs" style="margin-top: 0.75rem">
-            <span class="timeline-tech">TypeScript</span>
-            <span class="timeline-tech">Next.js</span>
-            <span class="timeline-tech">PostgreSQL</span>
-          </div>
-        </div>
+    // ---- 1. Dusk Coastal Sky Dome ----
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: {
+        uMoon: { value: 0.0 },
+        uTime: { value: 0.0 }
+      },
+      vertexShader: `
+        varying vec3 vDir;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vDir = normalize(wp.xyz);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vDir;
+        uniform float uMoon;
+        uniform float uTime;
+        float hash3(vec3 p) {
+          return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+        }
+        void main() {
+          float h = clamp(vDir.y, 0.0, 1.0);
+          // Warm golden-peach dusk fading into dusty plum zenith
+          vec3 duskHor = vec3(0.84, 0.58, 0.47);
+          vec3 duskMid = vec3(0.46, 0.34, 0.43);
+          vec3 duskTop = vec3(0.18, 0.16, 0.27);
+          vec3 dusk = mix(mix(duskHor, duskMid, smoothstep(0.0, 0.28, h)), duskTop, smoothstep(0.22, 0.85, h));
 
-        <div class="project-card">
-          <a href="https://devpost.com/software/robota-bs2pay" target="_blank"
-            ><img
-              src="data:image/jpeg;base64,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"
-              alt="Robota"
-              class="project-img"
-          /></a>
-          <h3>
-            <a
-              href="https://devpost.com/software/robota-bs2pay"
-              target="_blank"
-              style="color: inherit; text-decoration: none"
-              >Robota</a
-            >
-          </h3>
-          <p class="project-date">Jun — Aug 2022</p>
-          <p>
-            Platform connecting Ukrainians with employment opportunities and
-            simplifying the recruitment process.
-          </p>
-          <div class="timeline-techs" style="margin-top: 0.75rem">
-            <span class="timeline-tech">React.js</span>
-          </div>
-        </div>
+          // Cool moonlit silver-indigo beach night
+          vec3 moonHor = vec3(0.22, 0.24, 0.38);
+          vec3 moonMid = vec3(0.11, 0.12, 0.22);
+          vec3 moonTop = vec3(0.05, 0.06, 0.13);
+          vec3 moon = mix(mix(moonHor, moonMid, smoothstep(0.0, 0.3, h)), moonTop, smoothstep(0.25, 0.85, h));
 
-        <div class="project-card">
-          <a
-            href="https://devpost.com/software/futerview-lxowmr"
-            target="_blank"
-            ><img
-              src="data:image/jpeg;base64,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"
-              alt="Futerview"
-              class="project-img"
-          /></a>
-          <h3>
-            <a
-              href="https://devpost.com/software/futerview-lxowmr"
-              target="_blank"
-              style="color: inherit; text-decoration: none"
-              >Futerview</a
-            >
-          </h3>
-          <p class="project-date">Jun 2022</p>
-          <p>
-            Interview preparation tool built to help students improve their
-            performance in the current employer's market.
-          </p>
-          <div class="timeline-techs" style="margin-top: 0.75rem">
-            <span class="timeline-tech">React.js</span>
-            <span class="timeline-tech">Material-UI</span>
-          </div>
-        </div>
+          vec3 col = mix(dusk, moon, uMoon);
 
-        <div class="project-card">
-          <h3>CreAItivity — AI Ethics Fellow</h3>
-          <p class="project-date">Mar — Apr 2021</p>
-          <p>
-            Collaborated with a cohort to research misinformation and build a
-            Twitter bot educating users on how false information spreads. Won
-            the People's Choice Award among sixteen cohorts.
-          </p>
-          <div class="timeline-techs" style="margin-top: 0.75rem">
-            <span class="timeline-tech">AI Ethics</span>
-            <span class="timeline-tech">Research</span>
-          </div>
-        </div>
-      </div>
-    </section>
+          // Delicate twinkling stars appearing in the moonlit night sky
+          if (uMoon > 0.05 && vDir.y > 0.02) {
+            vec3 g = floor(vDir * 110.0);
+            vec3 f = fract(vDir * 110.0) - 0.5;
+            float r = hash3(g);
+            if (r > 0.945) {
+              vec3 off = (vec3(hash3(g + 1.1), hash3(g + 2.3), hash3(g + 3.7)) - 0.5) * 0.6;
+              float d = length(f - off);
+              float tw = 0.55 + 0.45 * sin(uTime * (1.8 + r * 2.8) + r * 50.0);
+              float star = smoothstep(0.14, 0.02, d) * tw;
+              vec3 sc = mix(vec3(0.92, 0.94, 1.0), vec3(1.0, 0.90, 0.82), fract(r * 17.3));
+              col += sc * star * smoothstep(0.02, 0.14, vDir.y) * uMoon * 0.9;
+            }
+          }
 
-    <!-- ── EDUCATION ── -->
-    <section id="education">
-      <p class="section-label">04 — Education</p>
-      <h2 class="section-title">Education & Certifications</h2>
-      <div class="edu-grid">
-        <div class="edu-card">
-          <h3>The City College of New York</h3>
-          <p class="edu-program">Computer Science</p>
-          <p>
-            Secretary of CCNY SWE (Fall 2022). Web Design and Social Media Chair
-            of CCNY SWE (Fall 2021 – Spring 2022).
-          </p>
-        </div>
-        <div class="edu-card">
-          <h3>CodePath</h3>
-          <p class="edu-program">
-            Intro to Cyber Security · Passed with Honors (110%)
-          </p>
-          <p>
-            Computer and Information Systems Security / Information Assurance,
-            2021.
-          </p>
-        </div>
-        <div class="edu-card">
-          <h3>Claude Code In Action</h3>
-          <p class="edu-program">Skilljar by Gainsight · Mar 2026</p>
-          <p>
-            Training on Claude Code for AI-assisted software development,
-            covering coding assistant architecture.
-          </p>
-        </div>
-        <div class="edu-card">
-          <h3>AI Fundamentals</h3>
-          <p class="edu-program">Google · Feb 2026</p>
-          <p>Credential ID M3O4548DW6AB</p>
-        </div>
-      </div>
-    </section>
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+    scene.add(new THREE.Mesh(new THREE.SphereGeometry(85, 32, 20), skyMat));
 
-    <!-- ── VOLUNTEERING ── -->
-    <section id="volunteering">
-      <p class="section-label">05 — Community</p>
-      <h2 class="section-title">Volunteering & Mentorship</h2>
-      <div class="vol-list">
-        <div class="vol-item">
-          <div class="vol-date">Mar 2026 — Present</div>
-          <div>
-            <h3>Mentor</h3>
-            <div class="vol-org">
-              Baruch College, Starr Career Development Center
-            </div>
-          </div>
-        </div>
-        <div class="vol-item">
-          <div class="vol-date">Jan — Feb 2026</div>
-          <div>
-            <h3>Software Engineer Mentor</h3>
-            <div class="vol-org">CodeDay</div>
-          </div>
-        </div>
-        <div class="vol-item">
-          <div class="vol-date">Apr — Jun 2025</div>
-          <div>
-            <h3>Fellow</h3>
-            <div class="vol-org">The Ethical Tech Project</div>
-          </div>
-        </div>
-        <div class="vol-item">
-          <div class="vol-date">Dec 2025 — Present</div>
-          <div>
-            <h3>Community Member</h3>
-            <div class="vol-org">Leopard.FYI</div>
-          </div>
-        </div>
-      </div>
-    </section>
+    // ---- 2. Live 256x256 Granular Sand Heightfield Engine ----
+    const GRID = 256;
+    const WORLD_SIZE = 34.0; // -17 to +17 — fills edge-to-edge across the page!
+    const MAX_H = 4.0;       // world units for normalized height 1.0
 
-    <script>
-      document.querySelectorAll(".timeline-date[data-start]").forEach((el) => {
-        const [startY, startM] = el.dataset.start.split("-").map(Number);
-        const end =
-          el.dataset.end === "present"
-            ? new Date()
-            : (() => {
-                const [y, m] = el.dataset.end.split("-").map(Number);
-                return new Date(y, m - 1);
-              })();
-        const start = new Date(startY, startM - 1);
-        let months =
-          (end.getFullYear() - start.getFullYear()) * 12 +
-          (end.getMonth() - start.getMonth());
-        const yrs = Math.floor(months / 12);
-        const mos = months % 12;
-        const parts = [];
-        if (yrs) parts.push(yrs + " yr" + (yrs > 1 ? "s" : ""));
-        if (mos) parts.push(mos + " mo" + (mos > 1 ? "s" : ""));
-        const span = el.querySelector(".duration");
-        if (span) span.textContent = parts.join(" ") || "< 1 mo";
+    const baseHeight   = new Float32Array(GRID * GRID); // natural coastal ripples + etched words
+    const carveDelta   = new Float32Array(GRID * GRID); // user click-and-drag finger carving
+    const castleCur    = new Float32Array(GRID * GRID); // current live castle height (rises & collapses!)
+    const castleTarget = new Float32Array(GRID * GRID); // deterministic target castle shape
+    const disturbMask  = new Float32Array(GRID * GRID); // freshly disturbed / falling sand highlight
+    const etchMask     = new Float32Array(GRID * GRID); // recessed sand-etched word rings
+
+    const texBytes = new Uint8Array(GRID * GRID * 4);
+    const heightTex = new THREE.DataTexture(texBytes, GRID, GRID, THREE.RGBAFormat, THREE.UnsignedByteType);
+    heightTex.flipY = false;
+    heightTex.magFilter = THREE.LinearFilter;
+    heightTex.minFilter = THREE.LinearFilter;
+    heightTex.wrapS = THREE.ClampToEdgeWrapping;
+    heightTex.wrapT = THREE.ClampToEdgeWrapping;
+
+    function idx(ix, iz) { return iz * GRID + ix; }
+    // PlaneGeometry rotated -PI/2 around X has uv.y = 0 at +Z (front) and uv.y = 1 at -Z (back)
+    function worldToGrid(wx, wz) {
+      return {
+        gx: ((wx / WORLD_SIZE) + 0.5) * (GRID - 1),
+        gz: (0.5 - (wz / WORLD_SIZE)) * (GRID - 1)
+      };
+    }
+    function gridToWorld(ix, iz) {
+      return {
+        wx: ((ix / (GRID - 1)) - 0.5) * WORLD_SIZE,
+        wz: (0.5 - (iz / (GRID - 1))) * WORLD_SIZE
+      };
+    }
+
+    // Deterministic gentle beach slope + subtle wind-sculpted ripples + real sand-etched text grooves
+    function initBaseBeach() {
+      // Rasterize the section words onto an offscreen canvas to physically etch them into the sand heightfield!
+      const c = document.createElement('canvas');
+      c.width = GRID; c.height = GRID;
+      const g = c.getContext('2d');
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, GRID, GRID);
+      g.fillStyle = '#fff';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      for (const sec of SECTIONS) {
+        const pt = worldToGrid(sec.pos.x, sec.pos.z);
+        // Canvas Y=0 is top; flip to match grid iz (iz=0 is +Z front, iz=GRID-1 is -Z back)
+        const cy = (GRID - 1) - pt.gz;
+        g.font = sec.isCrow ? '700 6.5px Georgia, serif' : '700 8px Georgia, serif';
+        g.fillText(sec.label.toUpperCase(), pt.gx, cy);
+      }
+      const textImg = g.getImageData(0, 0, GRID, GRID).data;
+
+      for (let iz = 0; iz < GRID; iz++) {
+        for (let ix = 0; ix < GRID; ix++) {
+          const { wx, wz } = gridToWorld(ix, iz);
+          const slope = Math.max(0, (wz + 8.5) * 0.022);
+          const swell = 0.11 * Math.sin(wx * 0.28 + 0.6) * Math.cos(wz * 0.24 - 0.3)
+                      + 0.05 * Math.sin(wx * 0.62 - wz * 0.45);
+          const windRipple = 0.016 * Math.sin(wz * 3.8 + Math.sin(wx * 0.7) * 1.4);
+          let h = 0.28 + slope + swell + windRipple;
+
+          // Sample etched letter groove from canvas
+          const cy = (GRID - 1) - iz;
+          const groove = textImg[(cy * GRID + ix) * 4] / 255.0;
+          if (groove > 0.05) {
+            h -= groove * 0.095;
+          }
+
+          baseHeight[idx(ix, iz)] = Math.max(0.05, h);
+          etchMask[idx(ix, iz)] = groove;
+        }
+      }
+    }
+    initBaseBeach();
+
+    // ---- Deterministic Sandcastle / Dune Architecture Generator ----
+    // Every section builds the EXACT SAME sculpted sandcastle every time!
+    function stampCylinder(buf, cx, cz, r, h, taper = 0.24, battlement = 0.0) {
+      const rOuter = r * (1.0 + taper + 0.45);
+      const gA = worldToGrid(cx - rOuter, cz - rOuter);
+      const gB = worldToGrid(cx + rOuter, cz + rOuter);
+      const x0 = Math.max(1, Math.floor(Math.min(gA.gx, gB.gx))), x1 = Math.min(GRID - 2, Math.ceil(Math.max(gA.gx, gB.gx)));
+      const z0 = Math.max(1, Math.floor(Math.min(gA.gz, gB.gz))), z1 = Math.min(GRID - 2, Math.ceil(Math.max(gA.gz, gB.gz)));
+      for (let iz = z0; iz <= z1; iz++) {
+        for (let ix = x0; ix <= x1; ix++) {
+          const { wx, wz } = gridToWorld(ix, iz);
+          const dx = wx - cx, dz = wz - cz;
+          const d = Math.hypot(dx, dz);
+          if (d > rOuter) continue;
+          let val = 0;
+          if (d <= r) {
+            val = h;
+            if (battlement > 0 && d > r * 0.72) {
+              const ang = Math.atan2(dz, dx);
+              const tooth = Math.sin(ang * 8.0) > 0.05 ? battlement : -battlement * 0.35;
+              val += tooth;
+            } else if (battlement > 0) {
+              val -= battlement * 0.35; // recessed parapet roof
+            }
+          } else {
+            // Natural sandy talus apron around base of tower
+            const t = (d - r) / (rOuter - r);
+            val = h * Math.pow(Math.max(0, 1 - t), 2.15);
+          }
+          const k = idx(ix, iz);
+          if (val > buf[k]) buf[k] = val;
+        }
+      }
+    }
+
+    function stampBoxWall(buf, cx, cz, hx, hz, h, apron = 0.55) {
+      const gA = worldToGrid(cx - hx - apron, cz - hz - apron);
+      const gB = worldToGrid(cx + hx + apron, cz + hz + apron);
+      const x0 = Math.max(1, Math.floor(Math.min(gA.gx, gB.gx))), x1 = Math.min(GRID - 2, Math.ceil(Math.max(gA.gx, gB.gx)));
+      const z0 = Math.max(1, Math.floor(Math.min(gA.gz, gB.gz))), z1 = Math.min(GRID - 2, Math.ceil(Math.max(gA.gz, gB.gz)));
+      for (let iz = z0; iz <= z1; iz++) {
+        for (let ix = x0; ix <= x1; ix++) {
+          const { wx, wz } = gridToWorld(ix, iz);
+          const ox = Math.max(0, Math.abs(wx - cx) - hx);
+          const oz = Math.max(0, Math.abs(wz - cz) - hz);
+          const d = Math.hypot(ox, oz);
+          if (d > apron) continue;
+          const val = h * Math.pow(Math.max(0, 1 - d / apron), 1.9);
+          const k = idx(ix, iz);
+          if (val > buf[k]) buf[k] = val;
+        }
+      }
+    }
+
+    function buildCastleTarget(section) {
+      castleTarget.fill(0);
+      const cx = section.pos.x;
+      const cz = section.pos.z;
+
+      if (section.arch === 'castle') {
+        // PROJECTS: Classic 4-turret fairytale sandcastle with central keep, curtain walls & moat
+        stampBoxWall(castleTarget, cx, cz, 2.35, 1.95, 0.65, 1.25); // raised sand plinth
+        // Curtain walls
+        stampBoxWall(castleTarget, cx, cz - 1.65, 1.95, 0.24, 1.25, 0.62);
+        stampBoxWall(castleTarget, cx, cz + 1.65, 1.95, 0.24, 1.20, 0.62);
+        stampBoxWall(castleTarget, cx - 2.05, cz, 0.24, 1.55, 1.25, 0.62);
+        stampBoxWall(castleTarget, cx + 2.05, cz, 0.24, 1.55, 1.25, 0.62);
+        // 4 corner turrets with crenellated sand battlements
+        stampCylinder(castleTarget, cx - 2.1, cz - 1.7, 0.62, 1.85, 0.38, 0.14);
+        stampCylinder(castleTarget, cx + 2.1, cz - 1.7, 0.62, 1.85, 0.38, 0.14);
+        stampCylinder(castleTarget, cx - 2.1, cz + 1.7, 0.60, 1.75, 0.38, 0.14);
+        stampCylinder(castleTarget, cx + 2.1, cz + 1.7, 0.60, 1.75, 0.38, 0.14);
+        // Central grand keep + spire
+        stampCylinder(castleTarget, cx, cz, 0.92, 2.55, 0.45, 0.16);
+        stampCylinder(castleTarget, cx, cz, 0.36, 2.95, 0.55, 0.0);
+      } else if (section.arch === 'terraces') {
+        // EXPERIENCE: Sculpted stepped desert mesa / terraced sand dunes
+        stampCylinder(castleTarget, cx, cz, 2.55, 0.72, 0.55, 0.0);
+        stampCylinder(castleTarget, cx - 0.15, cz + 0.1, 1.85, 1.38, 0.48, 0.0);
+        stampCylinder(castleTarget, cx - 0.1, cz - 0.05, 1.15, 2.02, 0.45, 0.0);
+        stampCylinder(castleTarget, cx, cz - 0.1, 0.55, 2.42, 0.42, 0.08);
+        // Side bastion dunes for each role
+        stampCylinder(castleTarget, cx - 1.7, cz + 0.5, 0.68, 1.68, 0.48, 0.0);
+        stampCylinder(castleTarget, cx + 1.65, cz + 0.6, 0.64, 1.45, 0.48, 0.0);
+        stampCylinder(castleTarget, cx - 1.1, cz - 1.6, 0.58, 1.12, 0.52, 0.0);
+        stampCylinder(castleTarget, cx + 1.25, cz - 1.5, 0.55, 1.02, 0.52, 0.0);
+      } else if (section.arch === 'nautilus') {
+        // ABOUT: Sweeping spiral shell dune rising to a central crest
+        for (let s = 0; s < 26; s++) {
+          const t = s / 25;
+          const ang = t * Math.PI * 2.45;
+          const rad = (1.0 - t) * 2.15;
+          const sx = cx + Math.cos(ang) * rad;
+          const sz = cz + Math.sin(ang) * rad;
+          const sh = 0.55 + t * 1.68;
+          const sr = 0.52 + (1.0 - t) * 0.25;
+          stampCylinder(castleTarget, sx, sz, sr, sh, 0.55, 0.0);
+        }
+        stampCylinder(castleTarget, cx, cz, 0.68, 2.18, 0.45, 0.08);
+      } else if (section.arch === 'ziggurat') {
+        // EDUCATION: Crisp stepped sand ziggurat with 4 cardinal ramps
+        stampBoxWall(castleTarget, cx, cz, 2.25, 2.25, 0.72, 0.95);
+        stampBoxWall(castleTarget, cx, cz, 1.52, 1.52, 1.38, 0.75);
+        stampBoxWall(castleTarget, cx, cz, 0.92, 0.92, 1.98, 0.60);
+        stampBoxWall(castleTarget, cx, cz, 0.48, 0.48, 2.42, 0.42);
+        // 4 stepped terrace pillars
+        stampCylinder(castleTarget, cx - 1.65, cz + 0.85, 0.52, 1.42, 0.42, 0.08);
+        stampCylinder(castleTarget, cx + 1.65, cz + 0.85, 0.52, 1.42, 0.42, 0.08);
+        stampCylinder(castleTarget, cx, cz - 1.7, 0.52, 1.42, 0.42, 0.08);
+      } else if (section.arch === 'courtyard') {
+        // COMMUNITY: Four rounded sand pavilions framing a sunlit amphitheater
+        stampCylinder(castleTarget, cx - 1.75, cz - 1.2, 0.72, 1.72, 0.45, 0.11);
+        stampCylinder(castleTarget, cx + 1.75, cz - 1.2, 0.72, 1.72, 0.45, 0.11);
+        stampCylinder(castleTarget, cx + 1.75, cz + 1.35, 0.68, 1.62, 0.45, 0.11);
+        stampCylinder(castleTarget, cx - 1.75, cz + 1.35, 0.68, 1.62, 0.45, 0.11);
+        // Low connecting garden walls
+        stampBoxWall(castleTarget, cx, cz - 1.2, 1.4, 0.22, 0.92, 0.55);
+        stampBoxWall(castleTarget, cx, cz + 1.35, 1.4, 0.22, 0.85, 0.55);
+        stampBoxWall(castleTarget, cx - 1.75, cz + 0.05, 0.22, 1.1, 0.88, 0.55);
+        stampBoxWall(castleTarget, cx + 1.75, cz + 0.05, 0.22, 1.1, 0.88, 0.55);
+      } else {
+        // CROWTIDE: Solitary tide-line watchtower beacon
+        stampCylinder(castleTarget, cx, cz, 1.35, 0.65, 0.65, 0.0);
+        stampCylinder(castleTarget, cx, cz, 0.68, 2.25, 0.48, 0.14);
+        stampCylinder(castleTarget, cx, cz, 0.30, 2.68, 0.45, 0.0);
+      }
+
+      // Soften razor-sharp 1-pixel edges once so the castle reads as packed wet beach sand
+      const tmp = new Float32Array(castleTarget);
+      for (let iz = 1; iz < GRID - 1; iz++) {
+        for (let ix = 1; ix < GRID - 1; ix++) {
+          const k = idx(ix, iz);
+          castleTarget[k] = (
+            tmp[k] * 4 +
+            tmp[k - 1] + tmp[k + 1] + tmp[k - GRID] + tmp[k + GRID]
+          ) / 8.0;
+        }
+      }
+    }
+
+    // ---- Angle-of-Repose Sand Collapse & Finger Carving ----
+    function carveSandAt(wx, wz, prevWx, prevWz) {
+      const steps = prevWx !== null
+        ? Math.max(1, Math.min(12, Math.ceil(Math.hypot(wx - prevWx, wz - prevWz) / 0.14)))
+        : 1;
+      for (let s = 1; s <= steps; s++) {
+        const t = s / steps;
+        const px = prevWx !== null ? prevWx + (wx - prevWx) * t : wx;
+        const pz = prevWz !== null ? prevWz + (wz - prevWz) * t : wz;
+        const r = 0.36;
+        const gA = worldToGrid(px - r * 1.9, pz - r * 1.9);
+        const gB = worldToGrid(px + r * 1.9, pz + r * 1.9);
+        const x0 = Math.max(2, Math.floor(Math.min(gA.gx, gB.gx))), x1 = Math.min(GRID - 3, Math.ceil(Math.max(gA.gx, gB.gx)));
+        const z0 = Math.max(2, Math.floor(Math.min(gA.gz, gB.gz))), z1 = Math.min(GRID - 3, Math.ceil(Math.max(gA.gz, gB.gz)));
+
+        for (let iz = z0; iz <= z1; iz++) {
+          for (let ix = x0; ix <= x1; ix++) {
+            const w = gridToWorld(ix, iz);
+            const d = Math.hypot(w.wx - px, w.wz - pz);
+            if (d > r * 1.85) continue;
+            const k = idx(ix, iz);
+            // Scoop fine finger-sized groove + subtle outer berms
+            const scoop = Math.exp(-Math.pow(d / (r * 0.55), 2)) * -0.075;
+            const berm  = Math.exp(-Math.pow((d - r * 0.96) / (r * 0.42), 2)) * 0.038;
+            carveDelta[k] = Math.max(-0.34, Math.min(0.45, carveDelta[k] + scoop + berm));
+            disturbMask[k] = Math.min(1.0, disturbMask[k] + Math.exp(-Math.pow(d / (r * 1.2), 2)) * 0.55);
+          }
+        }
+        spawnSandGrains(px, sampleHeight(px, pz) + 0.08, pz, 5, 0.9);
+      }
+      heightDirty = true;
+    }
+
+    function sampleHeight(wx, wz) {
+      const g = worldToGrid(wx, wz);
+      const ix = Math.max(0, Math.min(GRID - 1, Math.round(g.gx)));
+      const iz = Math.max(0, Math.min(GRID - 1, Math.round(g.gz)));
+      const k = idx(ix, iz);
+      return Math.max(0.02, baseHeight[k] + carveDelta[k] + castleCur[k]);
+    }
+
+    // ---- Falling / Cascading Sand Grain Particles ----
+    const GRAIN_MAX = 1400;
+    const grainPos = new Float32Array(GRAIN_MAX * 3);
+    const grainCol = new Float32Array(GRAIN_MAX * 3);
+    const grainVel = Array.from({ length: GRAIN_MAX }, () => ({ vx: 0, vy: 0, vz: 0, life: 99, maxLife: 1.0 }));
+    let grainCursor = 0;
+    const GRAIN_COLORS_DUSK = [
+      new THREE.Color('#f4d2ab'),
+      new THREE.Color('#e3b184'),
+      new THREE.Color('#ffdcb8'),
+      new THREE.Color('#c7926a'),
+    ];
+    for (let i = 0; i < GRAIN_MAX; i++) {
+      grainPos[i * 3 + 1] = -99;
+      const c = GRAIN_COLORS_DUSK[i % GRAIN_COLORS_DUSK.length];
+      grainCol[i * 3] = c.r; grainCol[i * 3 + 1] = c.g; grainCol[i * 3 + 2] = c.b;
+    }
+    const grainGeo = new THREE.BufferGeometry();
+    grainGeo.setAttribute('position', new THREE.BufferAttribute(grainPos, 3));
+    grainGeo.setAttribute('color', new THREE.BufferAttribute(grainCol, 3));
+    const grainMat = new THREE.PointsMaterial({
+      size: 0.075,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.88,
+      depthWrite: false
+    });
+    const grainPoints = new THREE.Points(grainGeo, grainMat);
+    scene.add(grainPoints);
+
+    function spawnSandGrains(wx, wy, wz, count = 8, spread = 1.0) {
+      for (let n = 0; n < count; n++) {
+        const i = grainCursor;
+        grainCursor = (grainCursor + 1) % GRAIN_MAX;
+        grainPos[i * 3]     = wx + (Math.random() - 0.5) * 0.45 * spread;
+        grainPos[i * 3 + 1] = wy + Math.random() * 0.25;
+        grainPos[i * 3 + 2] = wz + (Math.random() - 0.5) * 0.45 * spread;
+        const ang = Math.random() * Math.PI * 2;
+        const spd = (0.35 + Math.random() * 1.1) * spread;
+        grainVel[i].vx = Math.cos(ang) * spd;
+        grainVel[i].vy = 0.65 + Math.random() * 1.35;
+        grainVel[i].vz = Math.sin(ang) * spd;
+        grainVel[i].life = 0;
+        grainVel[i].maxLife = 0.55 + Math.random() * 0.75;
+      }
+      grainGeo.attributes.position.needsUpdate = true;
+    }
+
+    // ---- Upload Heightfield to GPU RGBA Texture (16-bit precision in R,G) ----
+    let heightDirty = true;
+    function uploadHeightTexture() {
+      for (let i = 0; i < GRID * GRID; i++) {
+        const h = Math.max(0.0, Math.min(MAX_H, baseHeight[i] + carveDelta[i] + castleCur[i]));
+        const norm = Math.round((h / MAX_H) * 65535);
+        const o = i * 4;
+        texBytes[o]     = (norm >> 8) & 255;
+        texBytes[o + 1] = norm & 255;
+        texBytes[o + 2] = Math.round(Math.max(0, Math.min(1, disturbMask[i])) * 255);
+        texBytes[o + 3] = Math.round(Math.max(0, Math.min(1, etchMask[i])) * 255);
+      }
+      heightTex.needsUpdate = true;
+      heightDirty = false;
+    }
+    uploadHeightTexture();
+
+    // ---- 3. Granular Sand Mesh + Custom Ray-Marched Shadow & Quartz Sparkle Shader ----
+    const sandGeo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, 224, 224);
+    sandGeo.rotateX(-Math.PI / 2);
+
+    const sandMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uHeightTex:  { value: heightTex },
+        uMaxH:       { value: MAX_H },
+        uWorldSize:  { value: WORLD_SIZE },
+        uTexel:      { value: 1.0 / GRID },
+        uTime:       { value: 0.0 },
+        uMoon:       { value: 0.0 },
+        uTideOffset: { value: 0.0 },
+        uWetReach:   { value: 0.0 },
+        uLightDir:   { value: new THREE.Vector3(-0.78, 0.42, -0.46).normalize() }
+      },
+      vertexShader: `
+        uniform sampler2D uHeightTex;
+        uniform float uMaxH;
+        varying vec2 vUv;
+        varying vec3 vWorldPos;
+
+        float decodeH(vec2 uv) {
+          vec4 t = texture2D(uHeightTex, uv);
+          return (t.r * 255.0 * 256.0 + t.g * 255.0) / 65535.0 * uMaxH;
+        }
+
+        void main() {
+          vUv = uv;
+          vec3 pos = position;
+          pos.y = decodeH(uv);
+          vec4 wp = modelMatrix * vec4(pos, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uHeightTex;
+        uniform float uMaxH;
+        uniform float uWorldSize;
+        uniform float uTexel;
+        uniform float uTime;
+        uniform float uMoon;
+        uniform float uTideOffset;
+        uniform float uWetReach;
+        uniform vec3 uLightDir;
+
+        varying vec2 vUv;
+        varying vec3 vWorldPos;
+
+        float decodeH(vec2 uv) {
+          vec4 t = texture2D(uHeightTex, clamp(uv, 0.001, 0.999));
+          return (t.r * 255.0 * 256.0 + t.g * 255.0) / 65535.0 * uMaxH;
+        }
+
+        float hash12(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.x + p3.y) * p3.z);
+        }
+
+        vec2 hash22(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.xx + p3.yz) * p3.zy);
+        }
+
+        float valueNoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash12(i), hash12(i + vec2(1.0, 0.0)), u.x),
+            mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+
+        float fbmWater(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+          for (int i = 0; i < 4; i++) {
+            v += a * valueNoise(p);
+            p = rot * p * 2.03 + vec2(17.1, 31.7);
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        void main() {
+          vec4 tex = texture2D(uHeightTex, vUv);
+          float hC = (tex.r * 255.0 * 256.0 + tex.g * 255.0) / 65535.0 * uMaxH;
+          float disturbed = tex.b;
+          float etched = tex.a;
+
+          // Compute crisp surface normal from live heightfield (note uv.y increases toward -Z)
+          float cellSize = uWorldSize * uTexel;
+          float hL = decodeH(vUv - vec2(uTexel, 0.0));
+          float hR = decodeH(vUv + vec2(uTexel, 0.0));
+          float hBack  = decodeH(vUv + vec2(0.0, uTexel)); // -Z
+          float hFront = decodeH(vUv - vec2(0.0, uTexel)); // +Z
+          vec3 N = normalize(vec3(hL - hR, 2.0 * cellSize, hBack - hFront));
+
+          // Curvature-based ambient occlusion (troughs & turret creases darken naturally)
+          float avgH = (hL + hR + hBack + hFront) * 0.25;
+          float ao = clamp(1.0 - (avgH - hC) * 4.2, 0.52, 1.08);
+
+          // Multi-scale granular sand micro-bump & wind-ripple normals (3D-aware so steep castle walls stay gritty!)
+          vec2 grainUV = vWorldPos.xz + vec2(vWorldPos.y * 0.92, -vWorldPos.y * 0.78);
+          vec2 gp1 = grainUV * 28.0;
+          vec2 gp2 = grainUV * 68.0;
+          float g1 = hash12(floor(gp1));
+          float g2 = hash12(floor(gp2));
+          float microRipple = sin(vWorldPos.z * 14.0 + valueNoise(vWorldPos.xz * 1.8) * 3.2) * 0.045;
+          vec3 grainPerturb = vec3(
+            (g1 - 0.5) * 0.18 + (g2 - 0.5) * 0.14,
+            0.0,
+            (hash12(floor(gp1) + 17.3) - 0.5) * 0.18 + microRipple
+          );
+          vec3 Ng = normalize(N + grainPerturb);
+
+          // Soft heightfield ray-marched self-shadowing (14 steps toward golden-hour sun)
+          vec3 L = normalize(uLightDir);
+          float shadow = 1.0;
+          vec2 stepUv = vec2(L.x, -L.z) / uWorldSize * 0.24;
+          float stepH = L.y * 0.24;
+          vec2 curUv = vUv;
+          float rayH = hC + 0.025;
+          for (int i = 1; i <= 14; i++) {
+            curUv += stepUv;
+            rayH += stepH;
+            if (curUv.x < 0.0 || curUv.x > 1.0 || curUv.y < 0.0 || curUv.y > 1.0) break;
+            float sh = decodeH(curUv);
+            float diff = sh - rayH;
+            if (diff > 0.0) {
+              shadow = min(shadow, clamp(1.0 - diff * 3.8, 0.24, 1.0));
+            }
+          }
+
+          // Mineral-rich granular sand base color (warm quartz, peach-ochre, tiny dark mica flecks)
+          vec3 duskDry   = vec3(0.84, 0.69, 0.54);
+          vec3 duskWarm  = vec3(0.75, 0.56, 0.43);
+          vec3 duskDark  = vec3(0.54, 0.39, 0.32);
+          vec3 moonDry   = vec3(0.42, 0.43, 0.54);
+          vec3 moonWarm  = vec3(0.32, 0.34, 0.46);
+          vec3 moonDark  = vec3(0.20, 0.22, 0.34);
+
+          vec3 cDry  = mix(duskDry,  moonDry,  uMoon);
+          vec3 cWarm = mix(duskWarm, moonWarm, uMoon);
+          vec3 cDark = mix(duskDark, moonDark, uMoon);
+
+          // Fine granular salt-and-pepper mineral variation per grain
+          float speck = g1 * 0.55 + g2 * 0.45;
+          vec3 albedo = mix(cWarm, cDry, smoothstep(0.2, 0.85, speck));
+          // Occasional tiny dark mica/shell grains
+          if (g2 < 0.09) albedo *= 0.80;
+          if (g2 > 0.93) albedo *= 1.12;
+
+          // Freshly carved or collapsing sand shows slightly deeper, damp-cool upturned grains
+          albedo = mix(albedo, cDark, disturbed * 0.36);
+
+          // Calm coastal shoreline, gentle glassy swells & rising high-tide surge
+          float coastCurve = -12.8 + sin(vWorldPos.x * 0.08 + 0.5) * 0.75 + cos(vWorldPos.x * 0.04 - 0.3) * 0.45;
+          float swashPhase = uTime * 0.45 + vWorldPos.x * 0.07;
+          float swashCycle = pow(0.5 + 0.5 * sin(swashPhase), 1.5) * 1.15 + sin(uTime * 0.22 - vWorldPos.x * 0.05) * 0.28;
+          float shoreWave = coastCurve + swashCycle + uTideOffset;
+
+          // Keep water lapping naturally around the base of raised sandcastles (not the gentle beach slope)
+          float heightMask = smoothstep(1.18, 0.82, hC);
+          float seaDist = shoreWave - vWorldPos.z;
+          float wetEdge = max(shoreWave + 1.1, coastCurve + uWetReach + 0.75);
+          float wetBand = smoothstep(wetEdge + 1.6, wetEdge - 0.4, vWorldPos.z) * heightMask;
+          albedo = mix(albedo, cDark * 0.74, wetBand * 0.48);
+
+          // Subtle tonal warmth on raised sandcastle walls
+          albedo = mix(albedo, cDry * 1.05, clamp((hC - 0.5) * 0.25, 0.0, 0.22));
+
+          // Direct raking sunlight + warm/cool hemisphere fill
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          vec3 H = normalize(L + V);
+          float ndotl = max(dot(Ng, L), 0.0);
+          vec3 sunCol = mix(vec3(1.18, 0.86, 0.64), vec3(0.76, 0.84, 1.12), uMoon);
+          vec3 ambCol = mix(vec3(0.40, 0.30, 0.38), vec3(0.16, 0.18, 0.30), uMoon);
+
+          vec3 col = albedo * (ambCol * ao + sunCol * ndotl * shadow * 0.95);
+
+          // Broad velvety sand sheen + subtle wet-sand sky reflection + quartz micro-facet glints
+          float sheen = pow(max(dot(N, H), 0.0), 14.0) * (0.07 + wetBand * 0.26) * shadow;
+          float wetFresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2) * wetBand;
+          vec3 skyRefl = mix(vec3(0.74, 0.56, 0.52), vec3(0.18, 0.22, 0.36), uMoon);
+          col = mix(col, skyRefl, wetFresnel * 0.24);
+
+          vec2 glintCell = floor(vWorldPos.xz * 48.0);
+          vec2 rnd = hash22(glintCell);
+          vec3 facetN = normalize(N + vec3((rnd.x - 0.5) * 0.72, 0.18, (rnd.y - 0.5) * 0.72));
+          float sparkle = pow(max(dot(facetN, H), 0.0), 92.0) * step(0.92, hash12(glintCell + 9.1)) * shadow;
+          col += sunCol * (sheen + sparkle * (0.62 + (1.0 - uMoon) * 0.24) * (1.0 - smoothstep(0.0, 0.6, seaDist) * heightMask));
+
+          // Calm, organic dusk coastal ocean (multi-octave 2D fBm swells — zero repetitive stripes!)
+          float seaWater = smoothstep(-0.15, 0.95, seaDist) * heightMask;
+          if (seaWater > 0.002) {
+            vec2 wp = vWorldPos.xz;
+            // Two counter-drifting organic swell fields at non-aligned angles
+            float swellA = fbmWater(vec2(wp.x * 0.14 + uTime * 0.04, wp.y * 0.24 + uTime * 0.14));
+            float swellB = fbmWater(vec2(wp.x * 0.27 - uTime * 0.05, wp.y * 0.18 + uTime * 0.09) + 11.3);
+            float organicSwell = swellA * 0.62 + swellB * 0.38;
+
+            vec3 shallowCol = mix(vec3(0.36, 0.48, 0.53), vec3(0.11, 0.19, 0.29), uMoon);
+            vec3 midSeaCol  = mix(vec3(0.22, 0.35, 0.46), vec3(0.07, 0.13, 0.24), uMoon);
+            vec3 deepSeaCol = mix(vec3(0.15, 0.24, 0.36), vec3(0.04, 0.08, 0.17), uMoon);
+            float depthWarp = seaDist + (swellA - 0.5) * 2.6;
+            vec3 waterCol = mix(shallowCol, midSeaCol, smoothstep(0.2, 4.5, depthWarp));
+            waterCol = mix(waterCol, deepSeaCol, smoothstep(4.0, 14.0, depthWarp));
+
+            // Soft organic light-and-shadow modulation across open water
+            vec3 crestTint = mix(vec3(0.46, 0.53, 0.60), vec3(0.16, 0.23, 0.35), uMoon);
+            waterCol = mix(waterCol, crestTint, smoothstep(0.46, 0.78, organicSwell) * 0.26 * smoothstep(0.3, 2.5, seaDist));
+
+            // Organic surface normal from multi-angle fBm gradients + fine capillary shimmer
+            float eps = 0.22;
+            float sX = fbmWater(vec2((wp.x + eps) * 0.35 + uTime * 0.06, wp.y * 0.45 + uTime * 0.16))
+                     - fbmWater(vec2((wp.x - eps) * 0.35 + uTime * 0.06, wp.y * 0.45 + uTime * 0.16));
+            float sZ = fbmWater(vec2(wp.x * 0.35 + uTime * 0.06, (wp.y + eps) * 0.45 + uTime * 0.16))
+                     - fbmWater(vec2(wp.x * 0.35 + uTime * 0.06, (wp.y - eps) * 0.45 + uTime * 0.16));
+            float fine1 = valueNoise(wp * 2.8 + vec2(uTime * 0.18, uTime * 0.34));
+            float fine2 = valueNoise(wp * 5.6 - vec2(uTime * 0.22, -uTime * 0.26));
+            vec3 Nw = normalize(vec3(
+              sX * 0.48 + (fine1 - 0.5) * 0.10,
+              1.0,
+              sZ * 0.48 + (fine2 - 0.5) * 0.10
+            ));
+            float wFresnel = pow(1.0 - max(dot(Nw, V), 0.0), 2.8);
+            float wSpec = pow(max(dot(Nw, H), 0.0), 46.0);
+            waterCol = mix(waterCol, skyRefl * 0.92, wFresnel * 0.48);
+            waterCol += sunCol * wSpec * mix(0.50, 0.42, uMoon);
+
+            // Translucent shallow water sheet so wet sand & carved text show through gently
+            float waterAlpha = seaWater * mix(0.48, 0.92, smoothstep(0.1, 3.4, seaDist));
+            col = mix(col, waterCol, waterAlpha);
+          }
+
+          // Whisper-soft lacy foam kissing only the shoreline edge
+          float edgeNoise = valueNoise(vWorldPos.xz * 3.4 + vec2(0.0, uTime * 0.24)) * 0.65
+                          + valueNoise(vWorldPos.xz * 9.0 - vec2(uTime * 0.15, 0.0)) * 0.35;
+          float foamBand = smoothstep(0.34, 0.0, abs(seaDist - 0.04)) * smoothstep(0.34, 0.80, edgeNoise) * heightMask;
+          vec3 edgeFoamCol = mix(vec3(0.95, 0.88, 0.83), vec3(0.72, 0.79, 0.92), uMoon);
+          col = mix(col, edgeFoamCol, foamBand * 0.52);
+
+          // Seamless feather at interactive heightfield boundary into infinite surrounding sand
+          vec2 edgeDist = abs(vWorldPos.xz) / (uWorldSize * 0.5);
+          float edgeFade = 1.0 - smoothstep(0.86, 0.995, max(edgeDist.x, edgeDist.y));
+          gl_FragColor = vec4(col, edgeFade);
+        }
+      `
+    });
+    sandMat.transparent = true;
+    const sandMesh = new THREE.Mesh(sandGeo, sandMat);
+    sandMesh.renderOrder = 2;
+    scene.add(sandMesh);
+
+    // Infinite surrounding granular sand beach so there are NEVER hard edges on any monitor or zoom!
+    const outerSandGeo = new THREE.PlaneGeometry(240, 240, 1, 1);
+    outerSandGeo.rotateX(-Math.PI / 2);
+    const outerSandMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime:       sandMat.uniforms.uTime,
+        uMoon:       sandMat.uniforms.uMoon,
+        uTideOffset: sandMat.uniforms.uTideOffset,
+        uWetReach:   sandMat.uniforms.uWetReach,
+        uLightDir:   sandMat.uniforms.uLightDir
+      },
+      vertexShader: `
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform float uMoon;
+        uniform float uTideOffset;
+        uniform float uWetReach;
+        uniform vec3 uLightDir;
+        varying vec3 vWorldPos;
+
+        float hash12(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.x + p3.y) * p3.z);
+        }
+        vec2 hash22(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.xx + p3.yz) * p3.zy);
+        }
+        float valueNoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash12(i), hash12(i + vec2(1.0, 0.0)), u.x),
+            mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+        float fbmWater(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+          for (int i = 0; i < 4; i++) {
+            v += a * valueNoise(p);
+            p = rot * p * 2.03 + vec2(17.1, 31.7);
+            a *= 0.5;
+          }
+          return v;
+        }
+        void main() {
+          vec2 gp1 = vWorldPos.xz * 28.0;
+          vec2 gp2 = vWorldPos.xz * 68.0;
+          float g1 = hash12(floor(gp1));
+          float g2 = hash12(floor(gp2));
+          float microRipple = sin(vWorldPos.z * 14.0 + valueNoise(vWorldPos.xz * 1.8) * 3.2) * 0.045;
+          vec3 N = vec3(0.0, 1.0, 0.0);
+          vec3 Ng = normalize(N + vec3(
+            (g1 - 0.5) * 0.18 + (g2 - 0.5) * 0.14,
+            0.0,
+            (hash12(floor(gp1) + 17.3) - 0.5) * 0.18 + microRipple
+          ));
+          vec3 L = normalize(uLightDir);
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          vec3 H = normalize(L + V);
+
+          vec3 cDry  = mix(vec3(0.84, 0.69, 0.54), vec3(0.42, 0.43, 0.54), uMoon);
+          vec3 cWarm = mix(vec3(0.75, 0.56, 0.43), vec3(0.32, 0.34, 0.46), uMoon);
+          vec3 cDark = mix(vec3(0.54, 0.39, 0.32), vec3(0.20, 0.22, 0.34), uMoon);
+
+          float speck = g1 * 0.55 + g2 * 0.45;
+          vec3 albedo = mix(cWarm, cDry, smoothstep(0.2, 0.85, speck));
+          if (g2 < 0.09) albedo *= 0.80;
+          if (g2 > 0.93) albedo *= 1.12;
+
+          float coastCurve = -12.8 + sin(vWorldPos.x * 0.08 + 0.5) * 0.75 + cos(vWorldPos.x * 0.04 - 0.3) * 0.45;
+          float swashPhase = uTime * 0.45 + vWorldPos.x * 0.07;
+          float swashCycle = pow(0.5 + 0.5 * sin(swashPhase), 1.5) * 1.15 + sin(uTime * 0.22 - vWorldPos.x * 0.05) * 0.28;
+          float shoreWave = coastCurve + swashCycle + uTideOffset;
+          float seaDist = shoreWave - vWorldPos.z;
+          float wetEdge = max(shoreWave + 1.1, coastCurve + uWetReach + 0.75);
+          float wetBand = smoothstep(wetEdge + 1.6, wetEdge - 0.4, vWorldPos.z);
+          albedo = mix(albedo, cDark * 0.74, wetBand * 0.48);
+
+          vec3 sunCol = mix(vec3(1.18, 0.86, 0.64), vec3(0.76, 0.84, 1.12), uMoon);
+          vec3 ambCol = mix(vec3(0.40, 0.30, 0.38), vec3(0.16, 0.18, 0.30), uMoon);
+          float ndotl = max(dot(Ng, L), 0.0);
+          vec3 col = albedo * (ambCol + sunCol * ndotl * 0.95);
+
+          float sheen = pow(max(dot(N, H), 0.0), 14.0) * (0.07 + wetBand * 0.26);
+          float wetFresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2) * wetBand;
+          vec3 skyRefl = mix(vec3(0.74, 0.56, 0.52), vec3(0.18, 0.22, 0.36), uMoon);
+          col = mix(col, skyRefl, wetFresnel * 0.24);
+
+          vec2 glintCell = floor(vWorldPos.xz * 48.0);
+          vec2 rnd = hash22(glintCell);
+          vec3 facetN = normalize(N + vec3((rnd.x - 0.5) * 0.72, 0.18, (rnd.y - 0.5) * 0.72));
+          float sparkle = pow(max(dot(facetN, H), 0.0), 92.0) * step(0.92, hash12(glintCell + 9.1));
+          col += sunCol * (sheen + sparkle * (0.62 + (1.0 - uMoon) * 0.24) * (1.0 - smoothstep(0.0, 0.6, seaDist)));
+
+          float seaWater = smoothstep(-0.15, 0.95, seaDist);
+          if (seaWater > 0.002) {
+            vec2 wp = vWorldPos.xz;
+            float swellA = fbmWater(vec2(wp.x * 0.14 + uTime * 0.04, wp.y * 0.24 + uTime * 0.14));
+            float swellB = fbmWater(vec2(wp.x * 0.27 - uTime * 0.05, wp.y * 0.18 + uTime * 0.09) + 11.3);
+            float organicSwell = swellA * 0.62 + swellB * 0.38;
+
+            vec3 shallowCol = mix(vec3(0.36, 0.48, 0.53), vec3(0.11, 0.19, 0.29), uMoon);
+            vec3 midSeaCol  = mix(vec3(0.22, 0.35, 0.46), vec3(0.07, 0.13, 0.24), uMoon);
+            vec3 deepSeaCol = mix(vec3(0.15, 0.24, 0.36), vec3(0.04, 0.08, 0.17), uMoon);
+            float depthWarp = seaDist + (swellA - 0.5) * 2.6;
+            vec3 waterCol = mix(shallowCol, midSeaCol, smoothstep(0.2, 4.5, depthWarp));
+            waterCol = mix(waterCol, deepSeaCol, smoothstep(4.0, 14.0, depthWarp));
+
+            vec3 crestTint = mix(vec3(0.46, 0.53, 0.60), vec3(0.16, 0.23, 0.35), uMoon);
+            waterCol = mix(waterCol, crestTint, smoothstep(0.46, 0.78, organicSwell) * 0.26 * smoothstep(0.3, 2.5, seaDist));
+
+            float eps = 0.22;
+            float sX = fbmWater(vec2((wp.x + eps) * 0.35 + uTime * 0.06, wp.y * 0.45 + uTime * 0.16))
+                     - fbmWater(vec2((wp.x - eps) * 0.35 + uTime * 0.06, wp.y * 0.45 + uTime * 0.16));
+            float sZ = fbmWater(vec2(wp.x * 0.35 + uTime * 0.06, (wp.y + eps) * 0.45 + uTime * 0.16))
+                     - fbmWater(vec2(wp.x * 0.35 + uTime * 0.06, (wp.y - eps) * 0.45 + uTime * 0.16));
+            float fine1 = valueNoise(wp * 2.8 + vec2(uTime * 0.18, uTime * 0.34));
+            float fine2 = valueNoise(wp * 5.6 - vec2(uTime * 0.22, -uTime * 0.26));
+            vec3 Nw = normalize(vec3(
+              sX * 0.48 + (fine1 - 0.5) * 0.10,
+              1.0,
+              sZ * 0.48 + (fine2 - 0.5) * 0.10
+            ));
+            float wFresnel = pow(1.0 - max(dot(Nw, V), 0.0), 2.8);
+            float wSpec = pow(max(dot(Nw, H), 0.0), 46.0);
+            waterCol = mix(waterCol, skyRefl * 0.92, wFresnel * 0.48);
+            waterCol += sunCol * wSpec * mix(0.50, 0.42, uMoon);
+
+            float waterAlpha = seaWater * mix(0.48, 0.92, smoothstep(0.1, 3.4, seaDist));
+            col = mix(col, waterCol, waterAlpha);
+          }
+
+          float edgeNoise = valueNoise(vWorldPos.xz * 3.4 + vec2(0.0, uTime * 0.24)) * 0.65
+                          + valueNoise(vWorldPos.xz * 9.0 - vec2(uTime * 0.15, 0.0)) * 0.35;
+          float foamBand = smoothstep(0.34, 0.0, abs(seaDist - 0.04)) * smoothstep(0.34, 0.80, edgeNoise);
+          vec3 edgeFoamCol = mix(vec3(0.95, 0.88, 0.83), vec3(0.72, 0.79, 0.92), uMoon);
+          col = mix(col, edgeFoamCol, foamBand * 0.52);
+
+          float dist = length(vWorldPos.xz);
+          vec3 fogCol = mix(vec3(0.76, 0.53, 0.46), vec3(0.18, 0.20, 0.34), uMoon);
+          col = mix(col, fogCol, smoothstep(42.0, 95.0, dist));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+    const outerSandMesh = new THREE.Mesh(outerSandGeo, outerSandMat);
+    outerSandMesh.position.y = 0.04;
+    outerSandMesh.renderOrder = 1;
+    scene.add(outerSandMesh);
+
+    // ---- 3b. Weathered Wooden Beach Dune Fences + Subtle Swaying Beach Grass ----
+    const propSunLight = new THREE.DirectionalLight(0xffcfa2, 1.85);
+    propSunLight.position.set(-18, 10, -11);
+    scene.add(propSunLight);
+    const propHemiLight = new THREE.HemisphereLight(0xd4a498, 0x3b2c2a, 0.85);
+    scene.add(propHemiLight);
+
+    // Procedural sun-bleached driftwood grain texture (no flat plastic boxes!)
+    function makeDriftwoodTex() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = '#9a8472';
+      g.fillRect(0, 0, 128, 256);
+      for (let x = 0; x < 128; x += 2) {
+        const shade = 128 + Math.round((Math.sin(x * 0.45) + Math.random() * 1.4 - 0.7) * 24);
+        g.fillStyle = `rgb(${shade + 12}, ${shade - 4}, ${shade - 18})`;
+        g.fillRect(x, 0, 2, 256);
+      }
+      // Subtle weathered knots & horizontal salt weathering
+      for (let i = 0; i < 18; i++) {
+        g.fillStyle = `rgba(54, 40, 32, ${(0.08 + Math.random() * 0.14).toFixed(2)})`;
+        g.fillRect(0, Math.random() * 256, 128, 1 + Math.random() * 3);
+      }
+      // Slightly darker sand-damp base
+      const grad = g.createLinearGradient(0, 170, 0, 256);
+      grad.addColorStop(0, 'rgba(56, 38, 28, 0)');
+      grad.addColorStop(1, 'rgba(48, 32, 24, 0.55)');
+      g.fillStyle = grad;
+      g.fillRect(0, 170, 128, 86);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      return tex;
+    }
+
+    const woodTex = makeDriftwoodTex();
+    const postMat = new THREE.MeshStandardMaterial({
+      map: woodTex,
+      color: new THREE.Color('#c8b6a6'),
+      roughness: 0.96,
+      metalness: 0.02
+    });
+
+    // ---- 3c. 3D Weathered Wooden Picket Signs Stuck Into Sandcastle Turrets ----
+    const signGroup = new THREE.Group();
+    scene.add(signGroup);
+    let castleSigns = []; // { grp, board, ch, color, parentLabel, wx, wz, targetY, collapseTiltX, collapseTiltZ }
+
+    function makeWoodenSignMaps(label, accentHex, isActive = false, seed = 1) {
+      const W = 512, H = 192;
+      const cCol = document.createElement('canvas'); cCol.width = W; cCol.height = H;
+      const g = cCol.getContext('2d');
+
+      const cBump = document.createElement('canvas'); cBump.width = W; cBump.height = H;
+      const b = cBump.getContext('2d');
+
+      // Deterministic PRNG per sign so each plank has unique organic wood grain
+      let s = (seed * 9301 + 49297) % 233280;
+      const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+
+      // Base sun-bleached warm driftwood tone
+      g.fillStyle = isActive ? '#b89474' : '#9c7c60';
+      g.fillRect(0, 0, W, H);
+      b.fillStyle = '#808080';
+      b.fillRect(0, 0, W, H);
+
+      // Deep wavy wood-grain fibers + cathedral ring arcs (both color and bump!)
+      const knotX = 110 + rnd() * 290;
+      const knotY = 48 + rnd() * 96;
+      for (let y = 0; y < H; y += 2) {
+        const baseWave = Math.sin(y * 0.14 + seed) * 14 + Math.sin(y * 0.42) * 6;
+        g.beginPath();
+        b.beginPath();
+        for (let x = 0; x <= W; x += 16) {
+          const dx = x - knotX, dy = y - knotY;
+          const dist = Math.hypot(dx * 0.42, dy);
+          const deflect = Math.exp(-(dist * dist) / 950) * (dy > 0 ? 18 : -18);
+          const py = y + Math.sin(x * 0.012 + y * 0.04 + seed) * 3.5 + deflect;
+          if (x === 0) { g.moveTo(x, py); b.moveTo(x, py); }
+          else { g.lineTo(x, py); b.lineTo(x, py); }
+        }
+        const dark = 0.08 + rnd() * 0.24;
+        const light = rnd() > 0.62;
+        g.strokeStyle = light
+          ? `rgba(224, 198, 170, ${(dark * 0.85).toFixed(2)})`
+          : `rgba(54, 34, 22, ${dark.toFixed(2)})`;
+        g.lineWidth = 1.2 + rnd() * 2.2;
+        g.stroke();
+
+        const bv = light ? 185 + Math.round(rnd() * 45) : 70 + Math.round(rnd() * 40);
+        b.strokeStyle = `rgb(${bv},${bv},${bv})`;
+        b.lineWidth = 1.4 + rnd() * 2.0;
+        b.stroke();
+      }
+
+      // Weathered wood knot rings
+      for (let r = 6; r <= 24; r += 5) {
+        g.strokeStyle = `rgba(48, 28, 18, ${(0.34 - r * 0.01).toFixed(2)})`;
+        g.lineWidth = 2.0;
+        g.beginPath();
+        g.ellipse(knotX, knotY, r * 1.9, r * 0.72, 0.08, 0, Math.PI * 2);
+        g.stroke();
+
+        b.strokeStyle = 'rgb(45,45,45)';
+        b.lineWidth = 2.2;
+        b.beginPath();
+        b.ellipse(knotX, knotY, r * 1.9, r * 0.72, 0.08, 0, Math.PI * 2);
+        b.stroke();
+      }
+
+      // Fine horizontal sun-split dry cracks & micro-grain grit
+      for (let i = 0; i < 14; i++) {
+        const cx = rnd() * W, cy = 12 + rnd() * (H - 24);
+        const len = 35 + rnd() * 120;
+        g.strokeStyle = `rgba(38, 22, 14, ${(0.28 + rnd() * 0.28).toFixed(2)})`;
+        g.lineWidth = 1.0 + rnd() * 1.4;
+        g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + len, cy + (rnd() - 0.5) * 4); g.stroke();
+
+        b.strokeStyle = 'rgb(20,20,20)';
+        b.lineWidth = 1.6;
+        b.beginPath(); b.moveTo(cx, cy); b.lineTo(cx + len, cy + (rnd() - 0.5) * 4); b.stroke();
+      }
+
+      // Weathered darkened edges + salt-bleached top rim highlight
+      const edgeGrad = g.createLinearGradient(0, 0, 0, H);
+      edgeGrad.addColorStop(0.0, 'rgba(240, 222, 198, 0.28)');
+      edgeGrad.addColorStop(0.14, 'rgba(0,0,0,0)');
+      edgeGrad.addColorStop(0.84, 'rgba(0,0,0,0)');
+      edgeGrad.addColorStop(1.0, 'rgba(34, 20, 12, 0.42)');
+      g.fillStyle = edgeGrad;
+      g.fillRect(0, 0, W, H);
+
+      // Subtle bevel border + active warm rim
+      g.strokeStyle = isActive ? 'rgba(255, 232, 196, 0.85)' : 'rgba(52, 34, 22, 0.65)';
+      g.lineWidth = isActive ? 8 : 6;
+      g.strokeRect(4, 4, W - 8, H - 8);
+
+      // Two rusted iron nail heads with subtle rust bleed + raised bump
+      [30, W - 30].forEach((nx) => {
+        const ny = H * 0.5 + (rnd() - 0.5) * 14;
+        const rust = g.createRadialGradient(nx, ny, 2, nx, ny, 19);
+        rust.addColorStop(0, 'rgba(92, 42, 22, 0.55)');
+        rust.addColorStop(1, 'rgba(92, 42, 22, 0)');
+        g.fillStyle = rust;
+        g.beginPath(); g.arc(nx, ny, 19, 0, Math.PI * 2); g.fill();
+
+        g.fillStyle = '#33221a';
+        g.beginPath(); g.arc(nx, ny, 7.5, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(210, 170, 140, 0.35)';
+        g.beginPath(); g.arc(nx - 2, ny - 2, 2.5, 0, Math.PI * 2); g.fill();
+
+        b.fillStyle = 'rgb(240,240,240)';
+        b.beginPath(); b.arc(nx, ny, 8, 0, Math.PI * 2); b.fill();
       });
-    </script>
 
-    <!-- ── FOOTER ── -->
-    <footer>
-      <span class="footer-name">Sabrina Reyes © 2026</span>
-      <ul class="footer-links">
-        <li>
-          <a href="https://www.linkedin.com/in/sab-reyes" target="_blank"
-            >LinkedIn</a
-          >
-        </li>
-        <li>
-          <a href="https://github.com/sabrinaspage" target="_blank">GitHub</a>
-        </li>
-        <li>
-          <a href="https://sabrinaspage.com" target="_blank"
-            >sabrinaspage.com</a
-          >
-        </li>
-        <li><a href="/cdn-cgi/l/email-protection#33405251"></a></li>
-      </ul>
-    </footer>
-  </body>
+      // Small painted pastel dot badge on left
+      g.fillStyle = accentHex;
+      g.beginPath(); g.arc(68, H * 0.5, 9.5, 0, Math.PI * 2); g.fill();
+
+      // Wood-burned lettering (slight warm scorch halo + recessed bump carve!)
+      g.font = '700 54px "Instrument Sans", -apple-system, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.shadowColor = 'rgba(72, 38, 18, 0.65)';
+      g.shadowBlur = 7;
+      g.fillStyle = '#24140c';
+      g.fillText(label.toUpperCase(), 268, H * 0.5 + 3, 376);
+      g.shadowBlur = 0;
+
+      // Carve the letters slightly into the bump map so sunlight rims them
+      b.font = '700 54px "Instrument Sans", -apple-system, sans-serif';
+      b.textAlign = 'center';
+      b.textBaseline = 'middle';
+      b.fillStyle = 'rgb(30,30,30)';
+      b.fillText(label.toUpperCase(), 268, H * 0.5 + 3, 376);
+
+      const map = new THREE.CanvasTexture(cCol);
+      map.anisotropy = 4;
+      const bumpMap = new THREE.CanvasTexture(cBump);
+      bumpMap.anisotropy = 4;
+      return { map, bumpMap };
+    }
+
+    function clearCastleSigns() {
+      while (signGroup.children.length > 0) signGroup.remove(signGroup.children[0]);
+      castleSigns = [];
+      activeChildId = null;
+      detailCard.classList.remove('open');
+      detailCard.setAttribute('aria-hidden', 'true');
+    }
+
+    function spawnCastleSigns(sec) {
+      clearCastleSigns();
+      sec.children.forEach((ch, idx) => {
+        const grp = new THREE.Group();
+        const wx = sec.pos.x + ch.pin[0];
+        const wz = sec.pos.z + ch.pin[2];
+        const turretTopY = ch.pin[1] - 0.12;
+
+        // Weathered rough-hewn wooden stake stuck into the sand turret
+        const stakeH = 0.62;
+        const stake = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.032, 0.048, stakeH, 7),
+          postMat
+        );
+        stake.position.y = stakeH * 0.5 - 0.18;
+        grp.add(stake);
+
+        // Beveled, textured driftwood picket signboard with deep bump-mapped grain
+        const { map, bumpMap } = makeWoodenSignMaps(ch.label, sec.color, false, idx + 3);
+        const boardMat = new THREE.MeshStandardMaterial({
+          map,
+          bumpMap,
+          bumpScale: 0.055,
+          roughness: 0.93,
+          metalness: 0.03
+        });
+        const board = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.39, 0.062), boardMat);
+        board.position.set(0, stakeH - 0.16, 0.02);
+        board.rotation.z = ((idx % 2 === 0 ? 1 : -1) * (0.035 + (idx % 3) * 0.015));
+        board.userData = { signIndex: idx };
+        grp.add(board);
+
+        grp.position.set(wx, -0.8, wz);
+        grp.scale.setScalar(0.01);
+        signGroup.add(grp);
+
+        castleSigns.push({
+          grp,
+          board,
+          ch,
+          idx,
+          color: sec.color,
+          parentLabel: sec.label,
+          wx,
+          wz,
+          targetY: turretTopY,
+          collapseTiltX: (idx % 2 === 0 ? 0.55 : -0.45),
+          collapseTiltZ: (idx % 3 === 0 ? -0.65 : 0.6)
+        });
+      });
+    }
+
+    // ---- 4. State: Shore Overview vs. Rising/Built/Collapsing Sandcastle ----
+    const labelsLayer = document.getElementById('labels-layer');
+    const brandBlock  = document.getElementById('brandBlock');
+    const btnBack     = document.getElementById('btnBack');
+    const bottomHint  = document.getElementById('bottomHint');
+    const detailCard  = document.getElementById('detailCard');
+    const dKicker = document.getElementById('dKicker');
+    const dTitle  = document.getElementById('dTitle');
+    const dMeta   = document.getElementById('dMeta');
+    const dDesc   = document.getElementById('dDesc');
+    const dTags   = document.getElementById('dTags');
+    const dLink   = document.getElementById('dLink');
+
+    let activeSection = null;
+    let activeChildId = null;
+    let castleState = 'idle'; // 'idle' | 'rising' | 'built' | 'collapsing'
+    let castleProgress = 0.0;
+    let moonMode = false;
+    let orbitHandMode = true;
+    host.style.cursor = 'grab';
+
+    let camAnim = null;
+    function flyTo(pos, target) {
+      camAnim = {
+        sPos: camera.position.clone(),
+        ePos: pos.clone(),
+        sTar: controls.target.clone(),
+        eTar: target.clone(),
+        t: 0
+      };
+    }
+
+    // Create etched-in-sand word buttons
+    const wordEls = SECTIONS.map((sec) => {
+      const el = document.createElement('div');
+      el.className = 'sand-word' + (sec.isCrow ? ' crow' : '');
+      el.textContent = sec.label;
+      el.onclick = (e) => {
+        e.stopPropagation();
+        buildSectionCastle(sec);
+      };
+      labelsLayer.appendChild(el);
+      return { sec, el };
+    });
+
+    function showChildCard(ch, color, parentLabel) {
+      activeChildId = ch.id;
+      dKicker.textContent = `${parentLabel} // ${ch.label}`;
+      dKicker.style.color = color;
+      dTitle.textContent = ch.title;
+      dMeta.textContent = ch.meta;
+      dMeta.style.display = ch.meta ? 'block' : 'none';
+      dDesc.textContent = ch.desc;
+      dTags.innerHTML = (ch.tags || []).map(t => `<span class="detail-tag">${t}</span>`).join('');
+      dTags.style.display = (ch.tags && ch.tags.length) ? 'flex' : 'none';
+      if (ch.linkUrl && ch.linkText) {
+        dLink.textContent = ch.linkText;
+        dLink.href = ch.linkUrl;
+        dLink.style.display = 'inline-flex';
+      } else {
+        dLink.style.display = 'none';
+      }
+      detailCard.classList.add('open');
+      detailCard.setAttribute('aria-hidden', 'false');
+      castleSigns.forEach(s => {
+        const isSel = s.ch.id === ch.id;
+        const { map, bumpMap } = makeWoodenSignMaps(s.ch.label, s.color, isSel, s.idx + 3);
+        s.board.material.map = map;
+        s.board.material.bumpMap = bumpMap;
+        s.board.material.needsUpdate = true;
+      });
+    }
+
+    function buildSectionCastle(sec) {
+      clearCastleSigns();
+      activeSection = sec;
+      buildCastleTarget(sec);
+      castleState = 'rising';
+      castleProgress = 0.0;
+
+      wordEls.forEach(({ el }) => { el.style.display = 'none'; });
+      brandBlock.style.display = 'none';
+      btnBack.classList.add('visible');
+      bottomHint.textContent = `${sec.label.toUpperCase()} CASTLE · CLICK ANY WOODEN SIGN TO INSPECT`;
+
+      spawnCastleSigns(sec);
+
+      // Fly camera in to frame the rising sandcastle & all wooden picket signs
+      const camDest = new THREE.Vector3(
+        sec.pos.x + (isMobile ? 0.0 : 1.0),
+        isMobile ? 8.8 : 7.5,
+        sec.pos.z + (isMobile ? 9.4 : 8.4)
+      );
+      const lookDest = new THREE.Vector3(sec.pos.x + (isMobile ? 0.0 : 0.55), 1.45, sec.pos.z);
+      flyTo(camDest, lookDest);
+
+      // Burst of rising sand grains
+      spawnSandGrains(sec.pos.x, 0.4, sec.pos.z, 90, 2.2);
+    }
+
+    function collapseBackToShore() {
+      if (!activeSection && castleState === 'idle') return;
+      activeChildId = null;
+      detailCard.classList.remove('open');
+      detailCard.setAttribute('aria-hidden', 'true');
+      castleState = 'collapsing';
+      castleTarget.fill(0);
+
+      if (activeSection) {
+        spawnSandGrains(activeSection.pos.x, 1.6, activeSection.pos.z, 140, 2.4);
+      }
+      btnBack.classList.remove('visible');
+      brandBlock.style.display = 'flex';
+      bottomHint.textContent = 'COLLAPSING BACK INTO THE SHORE…';
+      flyTo(HOME_CAM, HOME_TARGET);
+    }
+
+    btnBack.onclick = collapseBackToShore;
+    document.getElementById('btnTitle').onclick = collapseBackToShore;
+    document.getElementById('btnCloseCard').onclick = () => {
+      detailCard.classList.remove('open');
+      detailCard.setAttribute('aria-hidden', 'true');
+      activeChildId = null;
+      castleSigns.forEach(s => {
+        const { map, bumpMap } = makeWoodenSignMaps(s.ch.label, s.color, false, s.idx + 3);
+        s.board.material.map = map;
+        s.board.material.bumpMap = bumpMap;
+        s.board.material.needsUpdate = true;
+      });
+    };
+
+    // ---- HUD Controls ----
+    const modePill = document.getElementById('modePill');
+    function syncMouseButtons() {
+      controls.mouseButtons.LEFT = orbitHandMode ? THREE.MOUSE.ROTATE : null;
+      controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE;
+    }
+    modePill.onclick = () => {
+      orbitHandMode = !orbitHandMode;
+      syncMouseButtons();
+      modePill.textContent = orbitHandMode ? 'HAND: ORBIT' : 'HAND: DRAG SAND';
+      modePill.classList.toggle('active', orbitHandMode);
+      host.style.cursor = orbitHandMode ? 'grab' : 'crosshair';
+    };
+
+    // Holding Shift temporarily lets left-drag tilt/orbit the camera too
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Shift') {
+        controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
+        host.style.cursor = 'grab';
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'Shift') {
+        syncMouseButtons();
+        host.style.cursor = orbitHandMode ? 'grab' : 'crosshair';
+      }
+    });
+
+    // ---- Slow Rising High-Tide Surge & Manual Tide Wash ----
+    let tideActive = false;
+    let tidePhase = 0.0;      // 0..1 across a full surge-and-recede cycle
+    let tideMaxReach = 18.5;  // how far up the beach (+Z) the high-tide surge washes
+    let tideWetReach = 0.0;   // lingers as glossy wet sand and slowly dries out
+    let tideIdleTimer = 0.0;  // triggers an automatic gentle tide wash if you linger ~45s
+    const tidePill = document.getElementById('tidePill');
+
+    function triggerTideWash(reach = 18.5) {
+      if (tideActive && tidePhase < 0.55) return;
+      tideActive = true;
+      tidePhase = 0.0;
+      tideMaxReach = reach;
+      tideIdleTimer = 0.0;
+      tidePill.classList.add('active');
+      tidePill.textContent = 'TIDE RISING…';
+    }
+
+    tidePill.onclick = () => {
+      const reach = castleState === 'idle' ? 19.5 : 8.5;
+      triggerTideWash(reach);
+    };
+
+    const lightPill = document.getElementById('lightPill');
+    lightPill.onclick = () => {
+      moonMode = !moonMode;
+      lightPill.textContent = moonMode ? 'LIGHT: MOONLIT' : 'LIGHT: GOLDEN DUSK';
+      wordEls.forEach(({ el }) => el.classList.toggle('moonlit', moonMode));
+    };
+
+    // ---- Optional Plain-Text Resume Modal (Auto-Generated from SECTIONS) ----
+    const resumeModal = document.getElementById('resumeModal');
+    const resumeBody = document.getElementById('resumeBody');
+    const resumePill = document.getElementById('resumePill');
+    const btnCloseResume = document.getElementById('btnCloseResume');
+    const btnCopyResume = document.getElementById('btnCopyResume');
+
+    function buildResumeHTML() {
+      const order = ['about', 'experience', 'projects', 'education', 'community', 'crowtide'];
+      const html = order.map((id) => {
+        const sec = SECTIONS.find(s => s.id === id);
+        if (!sec) return '';
+        const items = sec.children.map((ch) => `
+          <div class="resume-item">
+            <div class="resume-item-head">
+              <span class="resume-item-title">${ch.title}</span>
+              ${ch.meta ? `<span class="resume-item-meta">${ch.meta}</span>` : ''}
+            </div>
+            <p class="resume-item-desc">${ch.desc}</p>
+            ${ch.linkUrl ? `<a class="resume-item-link" href="${ch.linkUrl}" target="_blank" rel="noopener">${ch.linkText || ch.linkUrl}</a>` : ''}
+          </div>
+        `).join('');
+        return `<div class="resume-section"><h3>${sec.label}</h3>${items}</div>`;
+      }).join('');
+      resumeBody.innerHTML = html;
+    }
+    buildResumeHTML();
+
+    function buildResumePlainText() {
+      const lines = ['SABRINA REYES', 'Software Engineer 2 | New York, NY | sabrinaspage.com', ''];
+      const order = ['about', 'experience', 'projects', 'education', 'community'];
+      for (const id of order) {
+        const sec = SECTIONS.find(s => s.id === id);
+        if (!sec) continue;
+        lines.push(sec.label.toUpperCase());
+        lines.push('-'.repeat(sec.label.length));
+        for (const ch of sec.children) {
+          lines.push(ch.meta ? `${ch.title} — ${ch.meta}` : ch.title);
+          lines.push(`  ${ch.desc}`);
+          if (ch.linkUrl) lines.push(`  ${ch.linkUrl}`);
+        }
+        lines.push('');
+      }
+      return lines.join('\n');
+    }
+
+    function openResume() {
+      resumeModal.classList.add('open');
+      resumeModal.setAttribute('aria-hidden', 'false');
+    }
+    function closeResume() {
+      resumeModal.classList.remove('open');
+      resumeModal.setAttribute('aria-hidden', 'true');
+    }
+    resumePill.onclick = openResume;
+    btnCloseResume.onclick = closeResume;
+    resumeModal.addEventListener('click', (e) => {
+      if (e.target === resumeModal) closeResume();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && resumeModal.classList.contains('open')) closeResume();
+    });
+    btnCopyResume.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(buildResumePlainText());
+        btnCopyResume.textContent = 'COPIED';
+        setTimeout(() => { btnCopyResume.textContent = 'COPY TEXT'; }, 1600);
+      } catch {
+        btnCopyResume.textContent = 'COPY FAILED';
+        setTimeout(() => { btnCopyResume.textContent = 'COPY TEXT'; }, 1600);
+      }
+    };
+
+    // ---- Pointer Click-and-Drag Sand Carving ----
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let isCarving = false;
+    let lastCarvePt = null;
+
+    function hitSand(clientX, clientY) {
+      pointer.x = (clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObject(sandMesh, false);
+      return hits.length > 0 ? hits[0].point : null;
+    }
+
+    let downSignPt = null;
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      camAnim = null;
+      downSignPt = { x: e.clientX, y: e.clientY };
+      if (orbitHandMode || e.button === 2 || e.shiftKey) return;
+      const pt = hitSand(e.clientX, e.clientY);
+      if (pt) {
+        isCarving = true;
+        carveSandAt(pt.x, pt.z, null, null);
+        lastCarvePt = { x: pt.x, z: pt.z };
+      }
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (!isCarving || orbitHandMode) return;
+      const pt = hitSand(e.clientX, e.clientY);
+      if (pt) {
+        carveSandAt(pt.x, pt.z, lastCarvePt ? lastCarvePt.x : null, lastCarvePt ? lastCarvePt.z : null);
+        lastCarvePt = { x: pt.x, z: pt.z };
+      }
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (downSignPt && castleSigns.length > 0 && castleState === 'built') {
+        const d = Math.hypot(e.clientX - downSignPt.x, e.clientY - downSignPt.y);
+        if (d < 8) {
+          pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+          pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+          raycaster.setFromCamera(pointer, camera);
+          const signHits = raycaster.intersectObjects(castleSigns.map(s => s.board), false);
+          if (signHits.length > 0) {
+            const si = signHits[0].object.userData.signIndex;
+            const s = castleSigns[si];
+            if (s) showChildCard(s.ch, s.color, s.parentLabel);
+          }
+        }
+      }
+      downSignPt = null;
+      isCarving = false;
+      lastCarvePt = null;
+    });
+
+    window.addEventListener('wheel', (e) => {
+      if (e.ctrlKey) e.preventDefault();
+    }, { passive: false });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // URL preview params (?open=projects&instant=1, ?moon=1, ?tide=1, ?resume=1)
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('moon') === '1') {
+      moonMode = true;
+      sandMat.uniforms.uMoon.value = 1.0;
+      skyMat.uniforms.uMoon.value = 1.0;
+      lightPill.textContent = 'LIGHT: MOONLIT';
+      wordEls.forEach(({ el }) => el.classList.add('moonlit'));
+    }
+    if (urlParams.get('tide') === '1') {
+      tideActive = true;
+      tidePhase = 0.42;
+      tideMaxReach = 14.0;
+      tideWetReach = 13.5;
+    }
+    if (urlParams.get('resume') === '1') {
+      openResume();
+    }
+    if (urlParams.get('tilt') === '1') {
+      camera.position.set(0.0, 5.2, 8.5);
+      controls.target.set(0.0, 0.8, -14.0);
+    }
+    const autoOpen = urlParams.get('open');
+    if (autoOpen) {
+      const found = SECTIONS.find(s => s.id === autoOpen);
+      if (found) {
+        buildSectionCastle(found);
+        if (urlParams.get('instant') === '1') {
+          castleCur.set(castleTarget);
+          castleProgress = 1.0;
+          castleState = 'built';
+          uploadHeightTexture();
+          camera.position.set(found.pos.x + 0.8, 6.2, found.pos.z + 6.6);
+          controls.target.set(found.pos.x + 0.45, 1.05, found.pos.z);
+          camAnim = null;
+          if (found.children.length > 0) showChildCard(found.children[0], found.color, found.label);
+        }
+      }
+    }
+
+    // ---- Main Simulation & Render Loop ----
+    const clock = new THREE.Clock();
+    const proj = new THREE.Vector3();
+    const tmpCollapse = new Float32Array(GRID * GRID);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
+      const t = clock.getElapsedTime();
+
+      sandMat.uniforms.uTime.value = t;
+      skyMat.uniforms.uTime.value = t;
+      const targetMoon = moonMode ? 1.0 : 0.0;
+      sandMat.uniforms.uMoon.value += (targetMoon - sandMat.uniforms.uMoon.value) * Math.min(1, dt * 3.0);
+      skyMat.uniforms.uMoon.value = sandMat.uniforms.uMoon.value;
+
+      // Sync wooden sign lighting with Golden Dusk / Moonlit mood
+      const mVal = sandMat.uniforms.uMoon.value;
+      propSunLight.color.setRGB(1.0 - mVal * 0.36, 0.81 - mVal * 0.12, 0.64 + mVal * 0.32);
+      propSunLight.intensity = 1.85 - mVal * 0.75;
+      propHemiLight.color.setRGB(0.83 - mVal * 0.52, 0.64 - mVal * 0.32, 0.60 - mVal * 0.05);
+      propHemiLight.groundColor.setRGB(0.23 - mVal * 0.14, 0.17 - mVal * 0.09, 0.16 + mVal * 0.04);
+
+      // ---- Rise / Collapse Physics on the Live Heightfield ----
+      if (castleState === 'rising') {
+        castleProgress = Math.min(1.0, castleProgress + dt * 0.78);
+        const ease = 1.0 - Math.pow(1.0 - castleProgress, 2.6);
+        for (let i = 0; i < GRID * GRID; i++) {
+          const tgt = castleTarget[i];
+          if (tgt > 0.001) {
+            const nextH = tgt * ease;
+            if (Math.abs(nextH - castleCur[i]) > 0.002) {
+              disturbMask[i] = Math.min(1.0, disturbMask[i] + dt * 1.4);
+            }
+            castleCur[i] = nextH;
+          }
+        }
+        if (activeSection && Math.random() < 0.75) {
+          spawnSandGrains(
+            activeSection.pos.x + (Math.random() - 0.5) * 3.6,
+            0.3 + ease * 1.6,
+            activeSection.pos.z + (Math.random() - 0.5) * 3.2,
+            10, 1.2
+          );
+        }
+        heightDirty = true;
+        if (castleProgress >= 1.0) {
+          castleState = 'built';
+          if (activeSection && activeSection.children.length > 0) {
+            showChildCard(activeSection.children[0], activeSection.color, activeSection.label);
+          }
+        }
+      } else if (castleState === 'collapsing') {
+        // Real sand slump: lateral diffusion (walls widen & crumble) + gravity settling back into flat beach!
+        tmpCollapse.set(castleCur);
+        let maxRem = 0.0;
+        const slumpRate = Math.min(0.24, dt * 7.5);
+        const sinkFactor = Math.max(0.0, 1.0 - dt * 1.35);
+        for (let iz = 1; iz < GRID - 1; iz++) {
+          for (let ix = 1; ix < GRID - 1; ix++) {
+            const k = idx(ix, iz);
+            const c = tmpCollapse[k];
+            if (c > 0.002 || tmpCollapse[k - 1] > 0.002 || tmpCollapse[k + 1] > 0.002 || tmpCollapse[k - GRID] > 0.002 || tmpCollapse[k + GRID] > 0.002) {
+              const avg = (tmpCollapse[k - 1] + tmpCollapse[k + 1] + tmpCollapse[k - GRID] + tmpCollapse[k + GRID]) * 0.25;
+              const slumped = (c + (avg - c) * slumpRate * 3.6) * sinkFactor;
+              castleCur[k] = slumped < 0.006 ? 0.0 : slumped;
+              if (slumped > maxRem) maxRem = slumped;
+              if (c > 0.04) disturbMask[k] = Math.min(1.0, disturbMask[k] + dt * 1.8);
+            }
+          }
+        }
+        if (activeSection && maxRem > 0.12 && Math.random() < 0.85) {
+          spawnSandGrains(
+            activeSection.pos.x + (Math.random() - 0.5) * 4.2,
+            0.2 + maxRem * 0.75,
+            activeSection.pos.z + (Math.random() - 0.5) * 3.8,
+            16, 1.6
+          );
+        }
+        heightDirty = true;
+        if (maxRem < 0.025) {
+          castleCur.fill(0);
+          clearCastleSigns();
+          castleState = 'idle';
+          activeSection = null;
+          bottomHint.textContent = 'DRAG TO TILT / ORBIT · SWITCH TO DRAG SAND TO CARVE · CLICK ANY WORD TO BUILD';
+        }
+      }
+
+      // Animate 3D wooden picket signs rising with the castle & tilting/sinking as it melts!
+      if (castleSigns.length > 0) {
+        for (let i = 0; i < castleSigns.length; i++) {
+          const s = castleSigns[i];
+          const camYaw = Math.atan2(camera.position.x - s.wx, camera.position.z - s.wz);
+          if (castleState === 'rising' || castleState === 'built') {
+            const p = castleState === 'built' ? 1.0 : Math.max(0, (castleProgress - 0.35) / 0.65);
+            const ease = 1.0 - Math.pow(1.0 - p, 2.4);
+            const hGround = sampleHeight(s.wx, s.wz);
+            s.grp.position.set(s.wx, hGround - 0.55 * (1.0 - ease), s.wz);
+            s.grp.scale.setScalar(Math.max(0.01, ease));
+            s.grp.rotation.set(0, camYaw, 0);
+          } else if (castleState === 'collapsing') {
+            const hGround = sampleHeight(s.wx, s.wz);
+            const sink = Math.max(0, Math.min(1, (hGround - 0.32) / Math.max(0.4, s.targetY - 0.32)));
+            s.grp.position.set(s.wx, hGround - 0.5 * (1.0 - sink), s.wz);
+            s.grp.scale.setScalar(Math.max(0.01, sink));
+            s.grp.rotation.set(
+              s.collapseTiltX * (1.0 - sink),
+              camYaw,
+              s.collapseTiltZ * (1.0 - sink)
+            );
+          }
+        }
+      }
+
+      // ---- Slow Rising High-Tide Surge & Physical Sand Smoothing ----
+      if (castleState === 'idle' && !tideActive) {
+        tideIdleTimer += dt;
+        if (tideIdleTimer >= 46.0) {
+          triggerTideWash(18.0);
+        }
+      } else if (castleState !== 'idle') {
+        tideIdleTimer = 0.0;
+      }
+
+      let curTideOffset = 0.0;
+      if (tideActive) {
+        // 15-second slow surge in, brief crest pause, gentle pull back out
+        tidePhase += dt / 15.0;
+        if (tidePhase >= 1.0) {
+          tideActive = false;
+          tidePhase = 0.0;
+          curTideOffset = 0.0;
+          tidePill.classList.remove('active');
+          tidePill.textContent = 'SEND TIDE';
+        } else {
+          const swell = Math.sin(tidePhase * Math.PI);
+          curTideOffset = Math.pow(swell, 1.35) * tideMaxReach;
+          if (curTideOffset > tideWetReach) tideWetReach = curTideOffset;
+        }
+      } else if (tideWetReach > 0.01) {
+        // Wet sand slowly dries back toward the natural surf line
+        tideWetReach = Math.max(0.0, tideWetReach - dt * 0.55);
+      }
+      sandMat.uniforms.uTideOffset.value = curTideOffset;
+      sandMat.uniforms.uWetReach.value = tideWetReach;
+
+      // Gently melt finger-carved sand trails back into the beach (accelerated wherever the tide washes!)
+      let anyMelt = false;
+      const meltDecay = Math.max(0.0, 1.0 - dt * 0.22);
+      const meltBlur = Math.min(0.18, dt * 1.6);
+      const tideWashDecay = Math.max(0.0, 1.0 - dt * 4.2);
+      tmpCollapse.set(carveDelta);
+      for (let iz = 1; iz < GRID - 1; iz++) {
+        const wz = (0.5 - (iz / (GRID - 1))) * WORLD_SIZE;
+        const approxShore = -12.8 + 1.0 + curTideOffset;
+        const underWater = wz < approxShore + 0.6;
+        for (let ix = 1; ix < GRID - 1; ix++) {
+          const k = idx(ix, iz);
+          const v = tmpCollapse[k];
+          if (Math.abs(v) > 0.0012) {
+            const avg = (tmpCollapse[k - 1] + tmpCollapse[k + 1] + tmpCollapse[k - GRID] + tmpCollapse[k + GRID]) * 0.25;
+            const decay = underWater ? tideWashDecay : meltDecay;
+            const blur = underWater ? 0.32 : meltBlur;
+            const next = (v + (avg - v) * blur) * decay;
+            carveDelta[k] = Math.abs(next) < 0.0015 ? 0.0 : next;
+            anyMelt = true;
+          }
+        }
+      }
+      for (let i = 0; i < GRID * GRID; i++) {
+        if (disturbMask[i] > 0.002) {
+          disturbMask[i] = Math.max(0.0, disturbMask[i] - dt * 0.28);
+          anyMelt = true;
+        }
+      }
+      if (heightDirty || anyMelt) uploadHeightTexture();
+
+      // Update falling sand grains with gravity
+      let grainsDirty = false;
+      for (let i = 0; i < GRAIN_MAX; i++) {
+        const g = grainVel[i];
+        if (g.life < g.maxLife) {
+          g.life += dt;
+          g.vy -= 5.8 * dt;
+          grainPos[i * 3]     += g.vx * dt;
+          grainPos[i * 3 + 1] += g.vy * dt;
+          grainPos[i * 3 + 2] += g.vz * dt;
+          if (grainPos[i * 3 + 1] < 0.05 || g.life >= g.maxLife) {
+            grainPos[i * 3 + 1] = -99;
+            g.life = g.maxLife;
+          }
+          grainsDirty = true;
+        }
+      }
+      if (grainsDirty) grainGeo.attributes.position.needsUpdate = true;
+
+      // Smooth camera transitions
+      if (camAnim) {
+        camAnim.t = Math.min(1, camAnim.t + dt * 1.15);
+        const ease = 1 - Math.pow(1 - camAnim.t, 3);
+        camera.position.lerpVectors(camAnim.sPos, camAnim.ePos, ease);
+        controls.target.lerpVectors(camAnim.sTar, camAnim.eTar, ease);
+        if (camAnim.t >= 1) camAnim = null;
+      }
+      controls.update();
+
+      // Project etched sand words (visible in idle shore view)
+      if (castleState === 'idle') {
+        wordEls.forEach(({ sec, el }) => {
+          const h = sampleHeight(sec.pos.x, sec.pos.z);
+          proj.set(sec.pos.x, h + 0.05, sec.pos.z).project(camera);
+          if (proj.z < 1) {
+            el.style.left = `${(proj.x * 0.5 + 0.5) * window.innerWidth}px`;
+            el.style.top  = `${(-proj.y * 0.5 + 0.5) * window.innerHeight}px`;
+            el.style.display = 'block';
+          } else {
+            el.style.display = 'none';
+          }
+        });
+      }
+
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
 </html>
