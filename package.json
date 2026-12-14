@@ -1,41 +1,23 @@
 {
-  "name": "digital-ocean-app",
-  "version": "0.1.0",
+  "name": "sabrinaspage-website",
+  "version": "2.0.0",
   "private": true,
-  "dependencies": {
-    "@testing-library/jest-dom": "^5.17.0",
-    "@testing-library/react": "^13.4.0",
-    "@testing-library/user-event": "^13.5.0",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "react-scripts": "5.0.1",
-    "typescript": "^4.9.5",
-    "web-vitals": "^2.1.4"
-  },
+  "type": "module",
   "scripts": {
-    "start:legacy": "react-scripts start",
-    "build:legacy": "react-scripts build",
-    "test:legacy": "react-scripts test",
-    "eject:legacy": "react-scripts eject",
-    "start": "npx serve .",
-    "build": "mkdir -p build && cp -r public/* build/ && cp index.html build/"
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check"
   },
-  "eslintConfig": {
-    "extends": [
-      "react-app",
-      "react-app/jest"
-    ]
+  "dependencies": {
+    "@astrojs/svelte": "^7.0.0",
+    "astro": "^5.7.0",
+    "svelte": "^5.25.0",
+    "three": "^0.170.0"
   },
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
+  "devDependencies": {
+    "@types/three": "^0.170.0",
+    "typescript": "^5.8.0"
   }
 }

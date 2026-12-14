@@ -1,0 +1,1648 @@
+// @ts-nocheck
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import type { PortfolioSection, SectionChild } from '../data/portfolio';
+
+export interface SelectedCardPayload {
+  child: SectionChild;
+  color: string;
+  parentLabel: string;
+}
+
+export interface SandSceneCallbacks {
+  onSectionChange: (section: PortfolioSection | null) => void;
+  onCardSelect: (payload: SelectedCardPayload | null) => void;
+  onHintChange: (hint: string) => void;
+  onTideChange: (rising: boolean) => void;
+  onMoonChange: (moon: boolean) => void;
+  onResumeRequest: () => void;
+}
+
+export interface SandSceneController {
+  setOrbitMode: (orbit: boolean) => void;
+  triggerTide: () => void;
+  setMoonMode: (moon: boolean) => void;
+  collapseBackToShore: () => void;
+  clearSelectedSign: () => void;
+  destroy: () => void;
+}
+
+const DEFAULT_HINT = 'DRAG TO TILT / ORBIT · SWITCH TO DRAG SAND TO CARVE · CLICK ANY WORD TO BUILD';
+
+export function mountSandScene(
+  host: HTMLElement,
+  labelsLayer: HTMLElement,
+  rawSections: PortfolioSection[],
+  callbacks: SandSceneCallbacks
+): SandSceneController {
+  // Clone section positions so portrait mobile layout never mutates exported data
+  const SECTIONS = rawSections.map((s) => ({
+    ...s,
+    pos: { ...s.pos },
+    mobilePos: s.mobilePos ? { ...s.mobilePos } : undefined,
+  }));
+
+  const scene = new THREE.Scene();
+    
+
+    const isMobile = window.innerWidth <= 680;
+    const isPortrait = window.innerWidth < window.innerHeight * 0.85;
+    if (isPortrait) {
+      for (const sec of SECTIONS) {
+        if (sec.mobilePos) sec.pos = sec.mobilePos;
+      }
+    }
+    const camera = new THREE.PerspectiveCamera(
+      isMobile ? 50 : 38,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      160
+    );
+    const HOME_CAM = isPortrait
+      ? new THREE.Vector3(0.0, 29.5, 22.8)
+      : (isMobile ? new THREE.Vector3(0.0, 30.0, 22.0) : new THREE.Vector3(0.0, 26.5, 19.5));
+    const HOME_TARGET = isPortrait
+      ? new THREE.Vector3(0.0, 0.2, 1.2)
+      : new THREE.Vector3(0.0, 0.2, 0.0);
+    camera.position.copy(HOME_CAM);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    host.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.rotateSpeed = 0.55;
+    controls.zoomSpeed = 1.4;
+    controls.minDistance = 5.5;
+    controls.maxDistance = 52;
+    controls.minPolarAngle = 0.06;
+    controls.maxPolarAngle = Math.PI * 0.475;
+    controls.target.copy(HOME_TARGET);
+    controls.enableRotate = true;
+    controls.enablePan = false;
+    controls.mouseButtons = {
+      LEFT: THREE.MOUSE.ROTATE,
+      MIDDLE: THREE.MOUSE.DOLLY,
+      RIGHT: THREE.MOUSE.ROTATE
+    };
+
+    // ---- 1. Dusk Coastal Sky Dome ----
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: {
+        uMoon: { value: 0.0 },
+        uTime: { value: 0.0 }
+      },
+      vertexShader: `
+        varying vec3 vDir;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vDir = normalize(wp.xyz);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vDir;
+        uniform float uMoon;
+        uniform float uTime;
+        float hash3(vec3 p) {
+          return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+        }
+        void main() {
+          float h = clamp(vDir.y, 0.0, 1.0);
+          // Warm golden-peach dusk fading into dusty plum zenith
+          vec3 duskHor = vec3(0.84, 0.58, 0.47);
+          vec3 duskMid = vec3(0.46, 0.34, 0.43);
+          vec3 duskTop = vec3(0.18, 0.16, 0.27);
+          vec3 dusk = mix(mix(duskHor, duskMid, smoothstep(0.0, 0.28, h)), duskTop, smoothstep(0.22, 0.85, h));
+
+          // Cool moonlit silver-indigo beach night
+          vec3 moonHor = vec3(0.22, 0.24, 0.38);
+          vec3 moonMid = vec3(0.11, 0.12, 0.22);
+          vec3 moonTop = vec3(0.05, 0.06, 0.13);
+          vec3 moon = mix(mix(moonHor, moonMid, smoothstep(0.0, 0.3, h)), moonTop, smoothstep(0.25, 0.85, h));
+
+          vec3 col = mix(dusk, moon, uMoon);
+
+          // Delicate twinkling stars appearing in the moonlit night sky
+          if (uMoon > 0.05 && vDir.y > 0.02) {
+            vec3 g = floor(vDir * 110.0);
+            vec3 f = fract(vDir * 110.0) - 0.5;
+            float r = hash3(g);
+            if (r > 0.945) {
+              vec3 off = (vec3(hash3(g + 1.1), hash3(g + 2.3), hash3(g + 3.7)) - 0.5) * 0.6;
+              float d = length(f - off);
+              float tw = 0.55 + 0.45 * sin(uTime * (1.8 + r * 2.8) + r * 50.0);
+              float star = smoothstep(0.14, 0.02, d) * tw;
+              vec3 sc = mix(vec3(0.92, 0.94, 1.0), vec3(1.0, 0.90, 0.82), fract(r * 17.3));
+              col += sc * star * smoothstep(0.02, 0.14, vDir.y) * uMoon * 0.9;
+            }
+          }
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+    scene.add(new THREE.Mesh(new THREE.SphereGeometry(85, 32, 20), skyMat));
+
+    // ---- 2. Live 256x256 Granular Sand Heightfield Engine ----
+    const GRID = 256;
+    const WORLD_SIZE = 34.0; // -17 to +17 — fills edge-to-edge across the page!
+    const MAX_H = 4.0;       // world units for normalized height 1.0
+
+    const baseHeight   = new Float32Array(GRID * GRID); // natural coastal ripples + etched words
+    const carveDelta   = new Float32Array(GRID * GRID); // user click-and-drag finger carving
+    const castleCur    = new Float32Array(GRID * GRID); // current live castle height (rises & collapses!)
+    const castleTarget = new Float32Array(GRID * GRID); // deterministic target castle shape
+    const disturbMask  = new Float32Array(GRID * GRID); // freshly disturbed / falling sand highlight
+    const etchMask     = new Float32Array(GRID * GRID); // recessed sand-etched word rings
+
+    const texBytes = new Uint8Array(GRID * GRID * 4);
+    const heightTex = new THREE.DataTexture(texBytes, GRID, GRID, THREE.RGBAFormat, THREE.UnsignedByteType);
+    heightTex.flipY = false;
+    heightTex.magFilter = THREE.LinearFilter;
+    heightTex.minFilter = THREE.LinearFilter;
+    heightTex.wrapS = THREE.ClampToEdgeWrapping;
+    heightTex.wrapT = THREE.ClampToEdgeWrapping;
+
+    function idx(ix, iz) { return iz * GRID + ix; }
+    // PlaneGeometry rotated -PI/2 around X has uv.y = 0 at +Z (front) and uv.y = 1 at -Z (back)
+    function worldToGrid(wx, wz) {
+      return {
+        gx: ((wx / WORLD_SIZE) + 0.5) * (GRID - 1),
+        gz: (0.5 - (wz / WORLD_SIZE)) * (GRID - 1)
+      };
+    }
+    function gridToWorld(ix, iz) {
+      return {
+        wx: ((ix / (GRID - 1)) - 0.5) * WORLD_SIZE,
+        wz: (0.5 - (iz / (GRID - 1))) * WORLD_SIZE
+      };
+    }
+
+    // Deterministic gentle beach slope + subtle wind-sculpted ripples + real sand-etched text grooves
+    function initBaseBeach() {
+      // Rasterize the section words onto an offscreen canvas to physically etch them into the sand heightfield!
+      const c = document.createElement('canvas');
+      c.width = GRID; c.height = GRID;
+      const g = c.getContext('2d');
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, GRID, GRID);
+      g.fillStyle = '#fff';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      for (const sec of SECTIONS) {
+        const pt = worldToGrid(sec.pos.x, sec.pos.z);
+        // Canvas Y=0 is top; flip to match grid iz (iz=0 is +Z front, iz=GRID-1 is -Z back)
+        const cy = (GRID - 1) - pt.gz;
+        g.font = sec.isCrow ? '700 6.5px Georgia, serif' : '700 8px Georgia, serif';
+        g.fillText(sec.label.toUpperCase(), pt.gx, cy);
+      }
+      const textImg = g.getImageData(0, 0, GRID, GRID).data;
+
+      for (let iz = 0; iz < GRID; iz++) {
+        for (let ix = 0; ix < GRID; ix++) {
+          const { wx, wz } = gridToWorld(ix, iz);
+          const slope = Math.max(0, (wz + 8.5) * 0.022);
+          const swell = 0.11 * Math.sin(wx * 0.28 + 0.6) * Math.cos(wz * 0.24 - 0.3)
+                      + 0.05 * Math.sin(wx * 0.62 - wz * 0.45);
+          const windRipple = 0.016 * Math.sin(wz * 3.8 + Math.sin(wx * 0.7) * 1.4);
+          let h = 0.28 + slope + swell + windRipple;
+
+          // Sample etched letter groove from canvas
+          const cy = (GRID - 1) - iz;
+          const groove = textImg[(cy * GRID + ix) * 4] / 255.0;
+          if (groove > 0.05) {
+            h -= groove * 0.095;
+          }
+
+          baseHeight[idx(ix, iz)] = Math.max(0.05, h);
+          etchMask[idx(ix, iz)] = groove;
+        }
+      }
+    }
+    initBaseBeach();
+
+    // ---- Deterministic Sandcastle / Dune Architecture Generator ----
+    // Every section builds the EXACT SAME sculpted sandcastle every time!
+    function stampCylinder(buf, cx, cz, r, h, taper = 0.24, battlement = 0.0) {
+      const rOuter = r * (1.0 + taper + 0.45);
+      const gA = worldToGrid(cx - rOuter, cz - rOuter);
+      const gB = worldToGrid(cx + rOuter, cz + rOuter);
+      const x0 = Math.max(1, Math.floor(Math.min(gA.gx, gB.gx))), x1 = Math.min(GRID - 2, Math.ceil(Math.max(gA.gx, gB.gx)));
+      const z0 = Math.max(1, Math.floor(Math.min(gA.gz, gB.gz))), z1 = Math.min(GRID - 2, Math.ceil(Math.max(gA.gz, gB.gz)));
+      for (let iz = z0; iz <= z1; iz++) {
+        for (let ix = x0; ix <= x1; ix++) {
+          const { wx, wz } = gridToWorld(ix, iz);
+          const dx = wx - cx, dz = wz - cz;
+          const d = Math.hypot(dx, dz);
+          if (d > rOuter) continue;
+          let val = 0;
+          if (d <= r) {
+            val = h;
+            if (battlement > 0 && d > r * 0.72) {
+              const ang = Math.atan2(dz, dx);
+              const tooth = Math.sin(ang * 8.0) > 0.05 ? battlement : -battlement * 0.35;
+              val += tooth;
+            } else if (battlement > 0) {
+              val -= battlement * 0.35; // recessed parapet roof
+            }
+          } else {
+            // Natural sandy talus apron around base of tower
+            const t = (d - r) / (rOuter - r);
+            val = h * Math.pow(Math.max(0, 1 - t), 2.15);
+          }
+          const k = idx(ix, iz);
+          if (val > buf[k]) buf[k] = val;
+        }
+      }
+    }
+
+    function stampBoxWall(buf, cx, cz, hx, hz, h, apron = 0.55) {
+      const gA = worldToGrid(cx - hx - apron, cz - hz - apron);
+      const gB = worldToGrid(cx + hx + apron, cz + hz + apron);
+      const x0 = Math.max(1, Math.floor(Math.min(gA.gx, gB.gx))), x1 = Math.min(GRID - 2, Math.ceil(Math.max(gA.gx, gB.gx)));
+      const z0 = Math.max(1, Math.floor(Math.min(gA.gz, gB.gz))), z1 = Math.min(GRID - 2, Math.ceil(Math.max(gA.gz, gB.gz)));
+      for (let iz = z0; iz <= z1; iz++) {
+        for (let ix = x0; ix <= x1; ix++) {
+          const { wx, wz } = gridToWorld(ix, iz);
+          const ox = Math.max(0, Math.abs(wx - cx) - hx);
+          const oz = Math.max(0, Math.abs(wz - cz) - hz);
+          const d = Math.hypot(ox, oz);
+          if (d > apron) continue;
+          const val = h * Math.pow(Math.max(0, 1 - d / apron), 1.9);
+          const k = idx(ix, iz);
+          if (val > buf[k]) buf[k] = val;
+        }
+      }
+    }
+
+    function buildCastleTarget(section) {
+      castleTarget.fill(0);
+      const cx = section.pos.x;
+      const cz = section.pos.z;
+
+      if (section.arch === 'castle') {
+        // PROJECTS: Classic 4-turret fairytale sandcastle with central keep, curtain walls & moat
+        stampBoxWall(castleTarget, cx, cz, 2.35, 1.95, 0.65, 1.25); // raised sand plinth
+        // Curtain walls
+        stampBoxWall(castleTarget, cx, cz - 1.65, 1.95, 0.24, 1.25, 0.62);
+        stampBoxWall(castleTarget, cx, cz + 1.65, 1.95, 0.24, 1.20, 0.62);
+        stampBoxWall(castleTarget, cx - 2.05, cz, 0.24, 1.55, 1.25, 0.62);
+        stampBoxWall(castleTarget, cx + 2.05, cz, 0.24, 1.55, 1.25, 0.62);
+        // 4 corner turrets with crenellated sand battlements
+        stampCylinder(castleTarget, cx - 2.1, cz - 1.7, 0.62, 1.85, 0.38, 0.14);
+        stampCylinder(castleTarget, cx + 2.1, cz - 1.7, 0.62, 1.85, 0.38, 0.14);
+        stampCylinder(castleTarget, cx - 2.1, cz + 1.7, 0.60, 1.75, 0.38, 0.14);
+        stampCylinder(castleTarget, cx + 2.1, cz + 1.7, 0.60, 1.75, 0.38, 0.14);
+        // Central grand keep + spire
+        stampCylinder(castleTarget, cx, cz, 0.92, 2.55, 0.45, 0.16);
+        stampCylinder(castleTarget, cx, cz, 0.36, 2.95, 0.55, 0.0);
+      } else if (section.arch === 'terraces') {
+        // EXPERIENCE: Sculpted stepped desert mesa / terraced sand dunes
+        stampCylinder(castleTarget, cx, cz, 2.55, 0.72, 0.55, 0.0);
+        stampCylinder(castleTarget, cx - 0.15, cz + 0.1, 1.85, 1.38, 0.48, 0.0);
+        stampCylinder(castleTarget, cx - 0.1, cz - 0.05, 1.15, 2.02, 0.45, 0.0);
+        stampCylinder(castleTarget, cx, cz - 0.1, 0.55, 2.42, 0.42, 0.08);
+        // Side bastion dunes for each role
+        stampCylinder(castleTarget, cx - 1.7, cz + 0.5, 0.68, 1.68, 0.48, 0.0);
+        stampCylinder(castleTarget, cx + 1.65, cz + 0.6, 0.64, 1.45, 0.48, 0.0);
+        stampCylinder(castleTarget, cx - 1.1, cz - 1.6, 0.58, 1.12, 0.52, 0.0);
+        stampCylinder(castleTarget, cx + 1.25, cz - 1.5, 0.55, 1.02, 0.52, 0.0);
+      } else if (section.arch === 'nautilus') {
+        // ABOUT: Sweeping spiral shell dune rising to a central crest
+        for (let s = 0; s < 26; s++) {
+          const t = s / 25;
+          const ang = t * Math.PI * 2.45;
+          const rad = (1.0 - t) * 2.15;
+          const sx = cx + Math.cos(ang) * rad;
+          const sz = cz + Math.sin(ang) * rad;
+          const sh = 0.55 + t * 1.68;
+          const sr = 0.52 + (1.0 - t) * 0.25;
+          stampCylinder(castleTarget, sx, sz, sr, sh, 0.55, 0.0);
+        }
+        stampCylinder(castleTarget, cx, cz, 0.68, 2.18, 0.45, 0.08);
+      } else if (section.arch === 'ziggurat') {
+        // EDUCATION: Crisp stepped sand ziggurat with 4 cardinal ramps
+        stampBoxWall(castleTarget, cx, cz, 2.25, 2.25, 0.72, 0.95);
+        stampBoxWall(castleTarget, cx, cz, 1.52, 1.52, 1.38, 0.75);
+        stampBoxWall(castleTarget, cx, cz, 0.92, 0.92, 1.98, 0.60);
+        stampBoxWall(castleTarget, cx, cz, 0.48, 0.48, 2.42, 0.42);
+        // 4 stepped terrace pillars
+        stampCylinder(castleTarget, cx - 1.65, cz + 0.85, 0.52, 1.42, 0.42, 0.08);
+        stampCylinder(castleTarget, cx + 1.65, cz + 0.85, 0.52, 1.42, 0.42, 0.08);
+        stampCylinder(castleTarget, cx, cz - 1.7, 0.52, 1.42, 0.42, 0.08);
+      } else if (section.arch === 'courtyard') {
+        // COMMUNITY: Four rounded sand pavilions framing a sunlit amphitheater
+        stampCylinder(castleTarget, cx - 1.75, cz - 1.2, 0.72, 1.72, 0.45, 0.11);
+        stampCylinder(castleTarget, cx + 1.75, cz - 1.2, 0.72, 1.72, 0.45, 0.11);
+        stampCylinder(castleTarget, cx + 1.75, cz + 1.35, 0.68, 1.62, 0.45, 0.11);
+        stampCylinder(castleTarget, cx - 1.75, cz + 1.35, 0.68, 1.62, 0.45, 0.11);
+        // Low connecting garden walls
+        stampBoxWall(castleTarget, cx, cz - 1.2, 1.4, 0.22, 0.92, 0.55);
+        stampBoxWall(castleTarget, cx, cz + 1.35, 1.4, 0.22, 0.85, 0.55);
+        stampBoxWall(castleTarget, cx - 1.75, cz + 0.05, 0.22, 1.1, 0.88, 0.55);
+        stampBoxWall(castleTarget, cx + 1.75, cz + 0.05, 0.22, 1.1, 0.88, 0.55);
+      } else {
+        // CROWTIDE: Solitary tide-line watchtower beacon
+        stampCylinder(castleTarget, cx, cz, 1.35, 0.65, 0.65, 0.0);
+        stampCylinder(castleTarget, cx, cz, 0.68, 2.25, 0.48, 0.14);
+        stampCylinder(castleTarget, cx, cz, 0.30, 2.68, 0.45, 0.0);
+      }
+
+      // Soften razor-sharp 1-pixel edges once so the castle reads as packed wet beach sand
+      const tmp = new Float32Array(castleTarget);
+      for (let iz = 1; iz < GRID - 1; iz++) {
+        for (let ix = 1; ix < GRID - 1; ix++) {
+          const k = idx(ix, iz);
+          castleTarget[k] = (
+            tmp[k] * 4 +
+            tmp[k - 1] + tmp[k + 1] + tmp[k - GRID] + tmp[k + GRID]
+          ) / 8.0;
+        }
+      }
+    }
+
+    // ---- Angle-of-Repose Sand Collapse & Finger Carving ----
+    function carveSandAt(wx, wz, prevWx, prevWz) {
+      const steps = prevWx !== null
+        ? Math.max(1, Math.min(12, Math.ceil(Math.hypot(wx - prevWx, wz - prevWz) / 0.14)))
+        : 1;
+      for (let s = 1; s <= steps; s++) {
+        const t = s / steps;
+        const px = prevWx !== null ? prevWx + (wx - prevWx) * t : wx;
+        const pz = prevWz !== null ? prevWz + (wz - prevWz) * t : wz;
+        const r = 0.36;
+        const gA = worldToGrid(px - r * 1.9, pz - r * 1.9);
+        const gB = worldToGrid(px + r * 1.9, pz + r * 1.9);
+        const x0 = Math.max(2, Math.floor(Math.min(gA.gx, gB.gx))), x1 = Math.min(GRID - 3, Math.ceil(Math.max(gA.gx, gB.gx)));
+        const z0 = Math.max(2, Math.floor(Math.min(gA.gz, gB.gz))), z1 = Math.min(GRID - 3, Math.ceil(Math.max(gA.gz, gB.gz)));
+
+        for (let iz = z0; iz <= z1; iz++) {
+          for (let ix = x0; ix <= x1; ix++) {
+            const w = gridToWorld(ix, iz);
+            const d = Math.hypot(w.wx - px, w.wz - pz);
+            if (d > r * 1.85) continue;
+            const k = idx(ix, iz);
+            // Scoop fine finger-sized groove + subtle outer berms
+            const scoop = Math.exp(-Math.pow(d / (r * 0.55), 2)) * -0.075;
+            const berm  = Math.exp(-Math.pow((d - r * 0.96) / (r * 0.42), 2)) * 0.038;
+            carveDelta[k] = Math.max(-0.34, Math.min(0.45, carveDelta[k] + scoop + berm));
+            disturbMask[k] = Math.min(1.0, disturbMask[k] + Math.exp(-Math.pow(d / (r * 1.2), 2)) * 0.55);
+          }
+        }
+        spawnSandGrains(px, sampleHeight(px, pz) + 0.08, pz, 5, 0.9);
+      }
+      heightDirty = true;
+    }
+
+    function sampleHeight(wx, wz) {
+      const g = worldToGrid(wx, wz);
+      const ix = Math.max(0, Math.min(GRID - 1, Math.round(g.gx)));
+      const iz = Math.max(0, Math.min(GRID - 1, Math.round(g.gz)));
+      const k = idx(ix, iz);
+      return Math.max(0.02, baseHeight[k] + carveDelta[k] + castleCur[k]);
+    }
+
+    // ---- Falling / Cascading Sand Grain Particles ----
+    const GRAIN_MAX = 1400;
+    const grainPos = new Float32Array(GRAIN_MAX * 3);
+    const grainCol = new Float32Array(GRAIN_MAX * 3);
+    const grainVel = Array.from({ length: GRAIN_MAX }, () => ({ vx: 0, vy: 0, vz: 0, life: 99, maxLife: 1.0 }));
+    let grainCursor = 0;
+    const GRAIN_COLORS_DUSK = [
+      new THREE.Color('#f4d2ab'),
+      new THREE.Color('#e3b184'),
+      new THREE.Color('#ffdcb8'),
+      new THREE.Color('#c7926a'),
+    ];
+    for (let i = 0; i < GRAIN_MAX; i++) {
+      grainPos[i * 3 + 1] = -99;
+      const c = GRAIN_COLORS_DUSK[i % GRAIN_COLORS_DUSK.length];
+      grainCol[i * 3] = c.r; grainCol[i * 3 + 1] = c.g; grainCol[i * 3 + 2] = c.b;
+    }
+    const grainGeo = new THREE.BufferGeometry();
+    grainGeo.setAttribute('position', new THREE.BufferAttribute(grainPos, 3));
+    grainGeo.setAttribute('color', new THREE.BufferAttribute(grainCol, 3));
+    const grainMat = new THREE.PointsMaterial({
+      size: 0.075,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.88,
+      depthWrite: false
+    });
+    const grainPoints = new THREE.Points(grainGeo, grainMat);
+    scene.add(grainPoints);
+
+    function spawnSandGrains(wx, wy, wz, count = 8, spread = 1.0) {
+      for (let n = 0; n < count; n++) {
+        const i = grainCursor;
+        grainCursor = (grainCursor + 1) % GRAIN_MAX;
+        grainPos[i * 3]     = wx + (Math.random() - 0.5) * 0.45 * spread;
+        grainPos[i * 3 + 1] = wy + Math.random() * 0.25;
+        grainPos[i * 3 + 2] = wz + (Math.random() - 0.5) * 0.45 * spread;
+        const ang = Math.random() * Math.PI * 2;
+        const spd = (0.35 + Math.random() * 1.1) * spread;
+        grainVel[i].vx = Math.cos(ang) * spd;
+        grainVel[i].vy = 0.65 + Math.random() * 1.35;
+        grainVel[i].vz = Math.sin(ang) * spd;
+        grainVel[i].life = 0;
+        grainVel[i].maxLife = 0.55 + Math.random() * 0.75;
+      }
+      grainGeo.attributes.position.needsUpdate = true;
+    }
+
+    // ---- Upload Heightfield to GPU RGBA Texture (16-bit precision in R,G) ----
+    let heightDirty = true;
+    function uploadHeightTexture() {
+      for (let i = 0; i < GRID * GRID; i++) {
+        const h = Math.max(0.0, Math.min(MAX_H, baseHeight[i] + carveDelta[i] + castleCur[i]));
+        const norm = Math.round((h / MAX_H) * 65535);
+        const o = i * 4;
+        texBytes[o]     = (norm >> 8) & 255;
+        texBytes[o + 1] = norm & 255;
+        texBytes[o + 2] = Math.round(Math.max(0, Math.min(1, disturbMask[i])) * 255);
+        texBytes[o + 3] = Math.round(Math.max(0, Math.min(1, etchMask[i])) * 255);
+      }
+      heightTex.needsUpdate = true;
+      heightDirty = false;
+    }
+    uploadHeightTexture();
+
+    // ---- 3. Granular Sand Mesh + Custom Ray-Marched Shadow & Quartz Sparkle Shader ----
+    const sandGeo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, 224, 224);
+    sandGeo.rotateX(-Math.PI / 2);
+
+    const sandMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uHeightTex:  { value: heightTex },
+        uMaxH:       { value: MAX_H },
+        uWorldSize:  { value: WORLD_SIZE },
+        uTexel:      { value: 1.0 / GRID },
+        uTime:       { value: 0.0 },
+        uMoon:       { value: 0.0 },
+        uTideOffset: { value: 0.0 },
+        uWetReach:   { value: 0.0 },
+        uLightDir:   { value: new THREE.Vector3(-0.78, 0.42, -0.46).normalize() }
+      },
+      vertexShader: `
+        uniform sampler2D uHeightTex;
+        uniform float uMaxH;
+        varying vec2 vUv;
+        varying vec3 vWorldPos;
+
+        float decodeH(vec2 uv) {
+          vec4 t = texture2D(uHeightTex, uv);
+          return (t.r * 255.0 * 256.0 + t.g * 255.0) / 65535.0 * uMaxH;
+        }
+
+        void main() {
+          vUv = uv;
+          vec3 pos = position;
+          pos.y = decodeH(uv);
+          vec4 wp = modelMatrix * vec4(pos, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uHeightTex;
+        uniform float uMaxH;
+        uniform float uWorldSize;
+        uniform float uTexel;
+        uniform float uTime;
+        uniform float uMoon;
+        uniform float uTideOffset;
+        uniform float uWetReach;
+        uniform vec3 uLightDir;
+
+        varying vec2 vUv;
+        varying vec3 vWorldPos;
+
+        float decodeH(vec2 uv) {
+          vec4 t = texture2D(uHeightTex, clamp(uv, 0.001, 0.999));
+          return (t.r * 255.0 * 256.0 + t.g * 255.0) / 65535.0 * uMaxH;
+        }
+
+        float hash12(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.x + p3.y) * p3.z);
+        }
+
+        vec2 hash22(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.xx + p3.yz) * p3.zy);
+        }
+
+        float valueNoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash12(i), hash12(i + vec2(1.0, 0.0)), u.x),
+            mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+
+        float fbmWater(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+          for (int i = 0; i < 4; i++) {
+            v += a * valueNoise(p);
+            p = rot * p * 2.03 + vec2(17.1, 31.7);
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        void main() {
+          vec4 tex = texture2D(uHeightTex, vUv);
+          float hC = (tex.r * 255.0 * 256.0 + tex.g * 255.0) / 65535.0 * uMaxH;
+          float disturbed = tex.b;
+          float etched = tex.a;
+
+          // Compute crisp surface normal from live heightfield (note uv.y increases toward -Z)
+          float cellSize = uWorldSize * uTexel;
+          float hL = decodeH(vUv - vec2(uTexel, 0.0));
+          float hR = decodeH(vUv + vec2(uTexel, 0.0));
+          float hBack  = decodeH(vUv + vec2(0.0, uTexel)); // -Z
+          float hFront = decodeH(vUv - vec2(0.0, uTexel)); // +Z
+          vec3 N = normalize(vec3(hL - hR, 2.0 * cellSize, hBack - hFront));
+
+          // Curvature-based ambient occlusion (troughs & turret creases darken naturally)
+          float avgH = (hL + hR + hBack + hFront) * 0.25;
+          float ao = clamp(1.0 - (avgH - hC) * 4.2, 0.52, 1.08);
+
+          // Multi-scale granular sand micro-bump & wind-ripple normals (3D-aware so steep castle walls stay gritty!)
+          vec2 grainUV = vWorldPos.xz + vec2(vWorldPos.y * 0.92, -vWorldPos.y * 0.78);
+          vec2 gp1 = grainUV * 28.0;
+          vec2 gp2 = grainUV * 68.0;
+          float g1 = hash12(floor(gp1));
+          float g2 = hash12(floor(gp2));
+          float microRipple = sin(vWorldPos.z * 14.0 + valueNoise(vWorldPos.xz * 1.8) * 3.2) * 0.045;
+          vec3 grainPerturb = vec3(
+            (g1 - 0.5) * 0.18 + (g2 - 0.5) * 0.14,
+            0.0,
+            (hash12(floor(gp1) + 17.3) - 0.5) * 0.18 + microRipple
+          );
+          vec3 Ng = normalize(N + grainPerturb);
+
+          // Soft heightfield ray-marched self-shadowing (14 steps toward golden-hour sun)
+          vec3 L = normalize(uLightDir);
+          float shadow = 1.0;
+          vec2 stepUv = vec2(L.x, -L.z) / uWorldSize * 0.24;
+          float stepH = L.y * 0.24;
+          vec2 curUv = vUv;
+          float rayH = hC + 0.025;
+          for (int i = 1; i <= 14; i++) {
+            curUv += stepUv;
+            rayH += stepH;
+            if (curUv.x < 0.0 || curUv.x > 1.0 || curUv.y < 0.0 || curUv.y > 1.0) break;
+            float sh = decodeH(curUv);
+            float diff = sh - rayH;
+            if (diff > 0.0) {
+              shadow = min(shadow, clamp(1.0 - diff * 3.8, 0.24, 1.0));
+            }
+          }
+
+          // Mineral-rich granular sand base color (warm quartz, peach-ochre, tiny dark mica flecks)
+          vec3 duskDry   = vec3(0.84, 0.69, 0.54);
+          vec3 duskWarm  = vec3(0.75, 0.56, 0.43);
+          vec3 duskDark  = vec3(0.54, 0.39, 0.32);
+          vec3 moonDry   = vec3(0.42, 0.43, 0.54);
+          vec3 moonWarm  = vec3(0.32, 0.34, 0.46);
+          vec3 moonDark  = vec3(0.20, 0.22, 0.34);
+
+          vec3 cDry  = mix(duskDry,  moonDry,  uMoon);
+          vec3 cWarm = mix(duskWarm, moonWarm, uMoon);
+          vec3 cDark = mix(duskDark, moonDark, uMoon);
+
+          // Fine granular salt-and-pepper mineral variation per grain
+          float speck = g1 * 0.55 + g2 * 0.45;
+          vec3 albedo = mix(cWarm, cDry, smoothstep(0.2, 0.85, speck));
+          // Occasional tiny dark mica/shell grains
+          if (g2 < 0.09) albedo *= 0.80;
+          if (g2 > 0.93) albedo *= 1.12;
+
+          // Freshly carved or collapsing sand shows slightly deeper, damp-cool upturned grains
+          albedo = mix(albedo, cDark, disturbed * 0.36);
+
+          // Calm coastal shoreline, gentle glassy swells & rising high-tide surge
+          float coastCurve = -12.8 + sin(vWorldPos.x * 0.08 + 0.5) * 0.75 + cos(vWorldPos.x * 0.04 - 0.3) * 0.45;
+          float swashPhase = uTime * 0.45 + vWorldPos.x * 0.07;
+          float swashCycle = pow(0.5 + 0.5 * sin(swashPhase), 1.5) * 1.15 + sin(uTime * 0.22 - vWorldPos.x * 0.05) * 0.28;
+          float shoreWave = coastCurve + swashCycle + uTideOffset;
+
+          // Keep water lapping naturally around the base of raised sandcastles (not the gentle beach slope)
+          float heightMask = smoothstep(1.18, 0.82, hC);
+          float seaDist = shoreWave - vWorldPos.z;
+          float wetEdge = max(shoreWave + 1.1, coastCurve + uWetReach + 0.75);
+          float wetBand = smoothstep(wetEdge + 1.6, wetEdge - 0.4, vWorldPos.z) * heightMask;
+          albedo = mix(albedo, cDark * 0.74, wetBand * 0.48);
+
+          // Subtle tonal warmth on raised sandcastle walls
+          albedo = mix(albedo, cDry * 1.05, clamp((hC - 0.5) * 0.25, 0.0, 0.22));
+
+          // Direct raking sunlight + warm/cool hemisphere fill
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          vec3 H = normalize(L + V);
+          float ndotl = max(dot(Ng, L), 0.0);
+          vec3 sunCol = mix(vec3(1.18, 0.86, 0.64), vec3(0.76, 0.84, 1.12), uMoon);
+          vec3 ambCol = mix(vec3(0.40, 0.30, 0.38), vec3(0.16, 0.18, 0.30), uMoon);
+
+          vec3 col = albedo * (ambCol * ao + sunCol * ndotl * shadow * 0.95);
+
+          // Broad velvety sand sheen + subtle wet-sand sky reflection + quartz micro-facet glints
+          float sheen = pow(max(dot(N, H), 0.0), 14.0) * (0.07 + wetBand * 0.26) * shadow;
+          float wetFresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2) * wetBand;
+          vec3 skyRefl = mix(vec3(0.74, 0.56, 0.52), vec3(0.18, 0.22, 0.36), uMoon);
+          col = mix(col, skyRefl, wetFresnel * 0.24);
+
+          vec2 glintCell = floor(vWorldPos.xz * 48.0);
+          vec2 rnd = hash22(glintCell);
+          vec3 facetN = normalize(N + vec3((rnd.x - 0.5) * 0.72, 0.18, (rnd.y - 0.5) * 0.72));
+          float sparkle = pow(max(dot(facetN, H), 0.0), 92.0) * step(0.92, hash12(glintCell + 9.1)) * shadow;
+          col += sunCol * (sheen + sparkle * (0.62 + (1.0 - uMoon) * 0.24) * (1.0 - smoothstep(0.0, 0.6, seaDist) * heightMask));
+
+          // Calm, organic dusk coastal ocean (multi-octave 2D fBm swells — zero repetitive stripes!)
+          float seaWater = smoothstep(-0.15, 0.95, seaDist) * heightMask;
+          if (seaWater > 0.002) {
+            vec2 wp = vWorldPos.xz;
+            // Two counter-drifting organic swell fields at non-aligned angles
+            float swellA = fbmWater(vec2(wp.x * 0.14 + uTime * 0.04, wp.y * 0.24 + uTime * 0.14));
+            float swellB = fbmWater(vec2(wp.x * 0.27 - uTime * 0.05, wp.y * 0.18 + uTime * 0.09) + 11.3);
+            float organicSwell = swellA * 0.62 + swellB * 0.38;
+
+            vec3 shallowCol = mix(vec3(0.36, 0.48, 0.53), vec3(0.11, 0.19, 0.29), uMoon);
+            vec3 midSeaCol  = mix(vec3(0.22, 0.35, 0.46), vec3(0.07, 0.13, 0.24), uMoon);
+            vec3 deepSeaCol = mix(vec3(0.15, 0.24, 0.36), vec3(0.04, 0.08, 0.17), uMoon);
+            float depthWarp = seaDist + (swellA - 0.5) * 2.6;
+            vec3 waterCol = mix(shallowCol, midSeaCol, smoothstep(0.2, 4.5, depthWarp));
+            waterCol = mix(waterCol, deepSeaCol, smoothstep(4.0, 14.0, depthWarp));
+
+            // Soft organic light-and-shadow modulation across open water
+            vec3 crestTint = mix(vec3(0.46, 0.53, 0.60), vec3(0.16, 0.23, 0.35), uMoon);
+            waterCol = mix(waterCol, crestTint, smoothstep(0.46, 0.78, organicSwell) * 0.26 * smoothstep(0.3, 2.5, seaDist));
+
+            // Organic surface normal from multi-angle fBm gradients + fine capillary shimmer
+            float eps = 0.22;
+            float sX = fbmWater(vec2((wp.x + eps) * 0.35 + uTime * 0.06, wp.y * 0.45 + uTime * 0.16))
+                     - fbmWater(vec2((wp.x - eps) * 0.35 + uTime * 0.06, wp.y * 0.45 + uTime * 0.16));
+            float sZ = fbmWater(vec2(wp.x * 0.35 + uTime * 0.06, (wp.y + eps) * 0.45 + uTime * 0.16))
+                     - fbmWater(vec2(wp.x * 0.35 + uTime * 0.06, (wp.y - eps) * 0.45 + uTime * 0.16));
+            float fine1 = valueNoise(wp * 2.8 + vec2(uTime * 0.18, uTime * 0.34));
+            float fine2 = valueNoise(wp * 5.6 - vec2(uTime * 0.22, -uTime * 0.26));
+            vec3 Nw = normalize(vec3(
+              sX * 0.48 + (fine1 - 0.5) * 0.10,
+              1.0,
+              sZ * 0.48 + (fine2 - 0.5) * 0.10
+            ));
+            float wFresnel = pow(1.0 - max(dot(Nw, V), 0.0), 2.8);
+            float wSpec = pow(max(dot(Nw, H), 0.0), 46.0);
+            waterCol = mix(waterCol, skyRefl * 0.92, wFresnel * 0.48);
+            waterCol += sunCol * wSpec * mix(0.50, 0.42, uMoon);
+
+            // Translucent shallow water sheet so wet sand & carved text show through gently
+            float waterAlpha = seaWater * mix(0.48, 0.92, smoothstep(0.1, 3.4, seaDist));
+            col = mix(col, waterCol, waterAlpha);
+          }
+
+          // Whisper-soft lacy foam kissing only the shoreline edge
+          float edgeNoise = valueNoise(vWorldPos.xz * 3.4 + vec2(0.0, uTime * 0.24)) * 0.65
+                          + valueNoise(vWorldPos.xz * 9.0 - vec2(uTime * 0.15, 0.0)) * 0.35;
+          float foamBand = smoothstep(0.34, 0.0, abs(seaDist - 0.04)) * smoothstep(0.34, 0.80, edgeNoise) * heightMask;
+          vec3 edgeFoamCol = mix(vec3(0.95, 0.88, 0.83), vec3(0.72, 0.79, 0.92), uMoon);
+          col = mix(col, edgeFoamCol, foamBand * 0.52);
+
+          // Seamless feather at interactive heightfield boundary into infinite surrounding sand
+          vec2 edgeDist = abs(vWorldPos.xz) / (uWorldSize * 0.5);
+          float edgeFade = 1.0 - smoothstep(0.86, 0.995, max(edgeDist.x, edgeDist.y));
+          gl_FragColor = vec4(col, edgeFade);
+        }
+      `
+    });
+    sandMat.transparent = true;
+    const sandMesh = new THREE.Mesh(sandGeo, sandMat);
+    sandMesh.renderOrder = 2;
+    scene.add(sandMesh);
+
+    // Infinite surrounding granular sand beach so there are NEVER hard edges on any monitor or zoom!
+    const outerSandGeo = new THREE.PlaneGeometry(240, 240, 1, 1);
+    outerSandGeo.rotateX(-Math.PI / 2);
+    const outerSandMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime:       sandMat.uniforms.uTime,
+        uMoon:       sandMat.uniforms.uMoon,
+        uTideOffset: sandMat.uniforms.uTideOffset,
+        uWetReach:   sandMat.uniforms.uWetReach,
+        uLightDir:   sandMat.uniforms.uLightDir
+      },
+      vertexShader: `
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform float uMoon;
+        uniform float uTideOffset;
+        uniform float uWetReach;
+        uniform vec3 uLightDir;
+        varying vec3 vWorldPos;
+
+        float hash12(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.x + p3.y) * p3.z);
+        }
+        vec2 hash22(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.xx + p3.yz) * p3.zy);
+        }
+        float valueNoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash12(i), hash12(i + vec2(1.0, 0.0)), u.x),
+            mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+        float fbmWater(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+          for (int i = 0; i < 4; i++) {
+            v += a * valueNoise(p);
+            p = rot * p * 2.03 + vec2(17.1, 31.7);
+            a *= 0.5;
+          }
+          return v;
+        }
+        void main() {
+          vec2 gp1 = vWorldPos.xz * 28.0;
+          vec2 gp2 = vWorldPos.xz * 68.0;
+          float g1 = hash12(floor(gp1));
+          float g2 = hash12(floor(gp2));
+          float microRipple = sin(vWorldPos.z * 14.0 + valueNoise(vWorldPos.xz * 1.8) * 3.2) * 0.045;
+          vec3 N = vec3(0.0, 1.0, 0.0);
+          vec3 Ng = normalize(N + vec3(
+            (g1 - 0.5) * 0.18 + (g2 - 0.5) * 0.14,
+            0.0,
+            (hash12(floor(gp1) + 17.3) - 0.5) * 0.18 + microRipple
+          ));
+          vec3 L = normalize(uLightDir);
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          vec3 H = normalize(L + V);
+
+          vec3 cDry  = mix(vec3(0.84, 0.69, 0.54), vec3(0.42, 0.43, 0.54), uMoon);
+          vec3 cWarm = mix(vec3(0.75, 0.56, 0.43), vec3(0.32, 0.34, 0.46), uMoon);
+          vec3 cDark = mix(vec3(0.54, 0.39, 0.32), vec3(0.20, 0.22, 0.34), uMoon);
+
+          float speck = g1 * 0.55 + g2 * 0.45;
+          vec3 albedo = mix(cWarm, cDry, smoothstep(0.2, 0.85, speck));
+          if (g2 < 0.09) albedo *= 0.80;
+          if (g2 > 0.93) albedo *= 1.12;
+
+          float coastCurve = -12.8 + sin(vWorldPos.x * 0.08 + 0.5) * 0.75 + cos(vWorldPos.x * 0.04 - 0.3) * 0.45;
+          float swashPhase = uTime * 0.45 + vWorldPos.x * 0.07;
+          float swashCycle = pow(0.5 + 0.5 * sin(swashPhase), 1.5) * 1.15 + sin(uTime * 0.22 - vWorldPos.x * 0.05) * 0.28;
+          float shoreWave = coastCurve + swashCycle + uTideOffset;
+          float seaDist = shoreWave - vWorldPos.z;
+          float wetEdge = max(shoreWave + 1.1, coastCurve + uWetReach + 0.75);
+          float wetBand = smoothstep(wetEdge + 1.6, wetEdge - 0.4, vWorldPos.z);
+          albedo = mix(albedo, cDark * 0.74, wetBand * 0.48);
+
+          vec3 sunCol = mix(vec3(1.18, 0.86, 0.64), vec3(0.76, 0.84, 1.12), uMoon);
+          vec3 ambCol = mix(vec3(0.40, 0.30, 0.38), vec3(0.16, 0.18, 0.30), uMoon);
+          float ndotl = max(dot(Ng, L), 0.0);
+          vec3 col = albedo * (ambCol + sunCol * ndotl * 0.95);
+
+          float sheen = pow(max(dot(N, H), 0.0), 14.0) * (0.07 + wetBand * 0.26);
+          float wetFresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2) * wetBand;
+          vec3 skyRefl = mix(vec3(0.74, 0.56, 0.52), vec3(0.18, 0.22, 0.36), uMoon);
+          col = mix(col, skyRefl, wetFresnel * 0.24);
+
+          vec2 glintCell = floor(vWorldPos.xz * 48.0);
+          vec2 rnd = hash22(glintCell);
+          vec3 facetN = normalize(N + vec3((rnd.x - 0.5) * 0.72, 0.18, (rnd.y - 0.5) * 0.72));
+          float sparkle = pow(max(dot(facetN, H), 0.0), 92.0) * step(0.92, hash12(glintCell + 9.1));
+          col += sunCol * (sheen + sparkle * (0.62 + (1.0 - uMoon) * 0.24) * (1.0 - smoothstep(0.0, 0.6, seaDist)));
+
+          float seaWater = smoothstep(-0.15, 0.95, seaDist);
+          if (seaWater > 0.002) {
+            vec2 wp = vWorldPos.xz;
+            float swellA = fbmWater(vec2(wp.x * 0.14 + uTime * 0.04, wp.y * 0.24 + uTime * 0.14));
+            float swellB = fbmWater(vec2(wp.x * 0.27 - uTime * 0.05, wp.y * 0.18 + uTime * 0.09) + 11.3);
+            float organicSwell = swellA * 0.62 + swellB * 0.38;
+
+            vec3 shallowCol = mix(vec3(0.36, 0.48, 0.53), vec3(0.11, 0.19, 0.29), uMoon);
+            vec3 midSeaCol  = mix(vec3(0.22, 0.35, 0.46), vec3(0.07, 0.13, 0.24), uMoon);
+            vec3 deepSeaCol = mix(vec3(0.15, 0.24, 0.36), vec3(0.04, 0.08, 0.17), uMoon);
+            float depthWarp = seaDist + (swellA - 0.5) * 2.6;
+            vec3 waterCol = mix(shallowCol, midSeaCol, smoothstep(0.2, 4.5, depthWarp));
+            waterCol = mix(waterCol, deepSeaCol, smoothstep(4.0, 14.0, depthWarp));
+
+            vec3 crestTint = mix(vec3(0.46, 0.53, 0.60), vec3(0.16, 0.23, 0.35), uMoon);
+            waterCol = mix(waterCol, crestTint, smoothstep(0.46, 0.78, organicSwell) * 0.26 * smoothstep(0.3, 2.5, seaDist));
+
+            float eps = 0.22;
+            float sX = fbmWater(vec2((wp.x + eps) * 0.35 + uTime * 0.06, wp.y * 0.45 + uTime * 0.16))
+                     - fbmWater(vec2((wp.x - eps) * 0.35 + uTime * 0.06, wp.y * 0.45 + uTime * 0.16));
+            float sZ = fbmWater(vec2(wp.x * 0.35 + uTime * 0.06, (wp.y + eps) * 0.45 + uTime * 0.16))
+                     - fbmWater(vec2(wp.x * 0.35 + uTime * 0.06, (wp.y - eps) * 0.45 + uTime * 0.16));
+            float fine1 = valueNoise(wp * 2.8 + vec2(uTime * 0.18, uTime * 0.34));
+            float fine2 = valueNoise(wp * 5.6 - vec2(uTime * 0.22, -uTime * 0.26));
+            vec3 Nw = normalize(vec3(
+              sX * 0.48 + (fine1 - 0.5) * 0.10,
+              1.0,
+              sZ * 0.48 + (fine2 - 0.5) * 0.10
+            ));
+            float wFresnel = pow(1.0 - max(dot(Nw, V), 0.0), 2.8);
+            float wSpec = pow(max(dot(Nw, H), 0.0), 46.0);
+            waterCol = mix(waterCol, skyRefl * 0.92, wFresnel * 0.48);
+            waterCol += sunCol * wSpec * mix(0.50, 0.42, uMoon);
+
+            float waterAlpha = seaWater * mix(0.48, 0.92, smoothstep(0.1, 3.4, seaDist));
+            col = mix(col, waterCol, waterAlpha);
+          }
+
+          float edgeNoise = valueNoise(vWorldPos.xz * 3.4 + vec2(0.0, uTime * 0.24)) * 0.65
+                          + valueNoise(vWorldPos.xz * 9.0 - vec2(uTime * 0.15, 0.0)) * 0.35;
+          float foamBand = smoothstep(0.34, 0.0, abs(seaDist - 0.04)) * smoothstep(0.34, 0.80, edgeNoise);
+          vec3 edgeFoamCol = mix(vec3(0.95, 0.88, 0.83), vec3(0.72, 0.79, 0.92), uMoon);
+          col = mix(col, edgeFoamCol, foamBand * 0.52);
+
+          float dist = length(vWorldPos.xz);
+          vec3 fogCol = mix(vec3(0.76, 0.53, 0.46), vec3(0.18, 0.20, 0.34), uMoon);
+          col = mix(col, fogCol, smoothstep(42.0, 95.0, dist));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+    const outerSandMesh = new THREE.Mesh(outerSandGeo, outerSandMat);
+    outerSandMesh.position.y = 0.04;
+    outerSandMesh.renderOrder = 1;
+    scene.add(outerSandMesh);
+
+    // ---- 3b. Weathered Wooden Beach Dune Fences + Subtle Swaying Beach Grass ----
+    const propSunLight = new THREE.DirectionalLight(0xffcfa2, 1.85);
+    propSunLight.position.set(-18, 10, -11);
+    scene.add(propSunLight);
+    const propHemiLight = new THREE.HemisphereLight(0xd4a498, 0x3b2c2a, 0.85);
+    scene.add(propHemiLight);
+
+    // Procedural sun-bleached driftwood grain texture (no flat plastic boxes!)
+    function makeDriftwoodTex() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = '#9a8472';
+      g.fillRect(0, 0, 128, 256);
+      for (let x = 0; x < 128; x += 2) {
+        const shade = 128 + Math.round((Math.sin(x * 0.45) + Math.random() * 1.4 - 0.7) * 24);
+        g.fillStyle = `rgb(${shade + 12}, ${shade - 4}, ${shade - 18})`;
+        g.fillRect(x, 0, 2, 256);
+      }
+      // Subtle weathered knots & horizontal salt weathering
+      for (let i = 0; i < 18; i++) {
+        g.fillStyle = `rgba(54, 40, 32, ${(0.08 + Math.random() * 0.14).toFixed(2)})`;
+        g.fillRect(0, Math.random() * 256, 128, 1 + Math.random() * 3);
+      }
+      // Slightly darker sand-damp base
+      const grad = g.createLinearGradient(0, 170, 0, 256);
+      grad.addColorStop(0, 'rgba(56, 38, 28, 0)');
+      grad.addColorStop(1, 'rgba(48, 32, 24, 0.55)');
+      g.fillStyle = grad;
+      g.fillRect(0, 170, 128, 86);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      return tex;
+    }
+
+    const woodTex = makeDriftwoodTex();
+    const postMat = new THREE.MeshStandardMaterial({
+      map: woodTex,
+      color: new THREE.Color('#c8b6a6'),
+      roughness: 0.96,
+      metalness: 0.02
+    });
+
+    // ---- 3c. 3D Weathered Wooden Picket Signs Stuck Into Sandcastle Turrets ----
+    const signGroup = new THREE.Group();
+    scene.add(signGroup);
+    let castleSigns = []; // { grp, board, ch, color, parentLabel, wx, wz, targetY, collapseTiltX, collapseTiltZ }
+
+    function makeWoodenSignMaps(label, accentHex, isActive = false, seed = 1) {
+      const W = 512, H = 192;
+      const cCol = document.createElement('canvas'); cCol.width = W; cCol.height = H;
+      const g = cCol.getContext('2d');
+
+      const cBump = document.createElement('canvas'); cBump.width = W; cBump.height = H;
+      const b = cBump.getContext('2d');
+
+      // Deterministic PRNG per sign so each plank has unique organic wood grain
+      let s = (seed * 9301 + 49297) % 233280;
+      const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+
+      // Base sun-bleached warm driftwood tone
+      g.fillStyle = isActive ? '#b89474' : '#9c7c60';
+      g.fillRect(0, 0, W, H);
+      b.fillStyle = '#808080';
+      b.fillRect(0, 0, W, H);
+
+      // Deep wavy wood-grain fibers + cathedral ring arcs (both color and bump!)
+      const knotX = 110 + rnd() * 290;
+      const knotY = 48 + rnd() * 96;
+      for (let y = 0; y < H; y += 2) {
+        const baseWave = Math.sin(y * 0.14 + seed) * 14 + Math.sin(y * 0.42) * 6;
+        g.beginPath();
+        b.beginPath();
+        for (let x = 0; x <= W; x += 16) {
+          const dx = x - knotX, dy = y - knotY;
+          const dist = Math.hypot(dx * 0.42, dy);
+          const deflect = Math.exp(-(dist * dist) / 950) * (dy > 0 ? 18 : -18);
+          const py = y + Math.sin(x * 0.012 + y * 0.04 + seed) * 3.5 + deflect;
+          if (x === 0) { g.moveTo(x, py); b.moveTo(x, py); }
+          else { g.lineTo(x, py); b.lineTo(x, py); }
+        }
+        const dark = 0.08 + rnd() * 0.24;
+        const light = rnd() > 0.62;
+        g.strokeStyle = light
+          ? `rgba(224, 198, 170, ${(dark * 0.85).toFixed(2)})`
+          : `rgba(54, 34, 22, ${dark.toFixed(2)})`;
+        g.lineWidth = 1.2 + rnd() * 2.2;
+        g.stroke();
+
+        const bv = light ? 185 + Math.round(rnd() * 45) : 70 + Math.round(rnd() * 40);
+        b.strokeStyle = `rgb(${bv},${bv},${bv})`;
+        b.lineWidth = 1.4 + rnd() * 2.0;
+        b.stroke();
+      }
+
+      // Weathered wood knot rings
+      for (let r = 6; r <= 24; r += 5) {
+        g.strokeStyle = `rgba(48, 28, 18, ${(0.34 - r * 0.01).toFixed(2)})`;
+        g.lineWidth = 2.0;
+        g.beginPath();
+        g.ellipse(knotX, knotY, r * 1.9, r * 0.72, 0.08, 0, Math.PI * 2);
+        g.stroke();
+
+        b.strokeStyle = 'rgb(45,45,45)';
+        b.lineWidth = 2.2;
+        b.beginPath();
+        b.ellipse(knotX, knotY, r * 1.9, r * 0.72, 0.08, 0, Math.PI * 2);
+        b.stroke();
+      }
+
+      // Fine horizontal sun-split dry cracks & micro-grain grit
+      for (let i = 0; i < 14; i++) {
+        const cx = rnd() * W, cy = 12 + rnd() * (H - 24);
+        const len = 35 + rnd() * 120;
+        g.strokeStyle = `rgba(38, 22, 14, ${(0.28 + rnd() * 0.28).toFixed(2)})`;
+        g.lineWidth = 1.0 + rnd() * 1.4;
+        g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + len, cy + (rnd() - 0.5) * 4); g.stroke();
+
+        b.strokeStyle = 'rgb(20,20,20)';
+        b.lineWidth = 1.6;
+        b.beginPath(); b.moveTo(cx, cy); b.lineTo(cx + len, cy + (rnd() - 0.5) * 4); b.stroke();
+      }
+
+      // Weathered darkened edges + salt-bleached top rim highlight
+      const edgeGrad = g.createLinearGradient(0, 0, 0, H);
+      edgeGrad.addColorStop(0.0, 'rgba(240, 222, 198, 0.28)');
+      edgeGrad.addColorStop(0.14, 'rgba(0,0,0,0)');
+      edgeGrad.addColorStop(0.84, 'rgba(0,0,0,0)');
+      edgeGrad.addColorStop(1.0, 'rgba(34, 20, 12, 0.42)');
+      g.fillStyle = edgeGrad;
+      g.fillRect(0, 0, W, H);
+
+      // Subtle bevel border + active warm rim
+      g.strokeStyle = isActive ? 'rgba(255, 232, 196, 0.85)' : 'rgba(52, 34, 22, 0.65)';
+      g.lineWidth = isActive ? 8 : 6;
+      g.strokeRect(4, 4, W - 8, H - 8);
+
+      // Two rusted iron nail heads with subtle rust bleed + raised bump
+      [30, W - 30].forEach((nx) => {
+        const ny = H * 0.5 + (rnd() - 0.5) * 14;
+        const rust = g.createRadialGradient(nx, ny, 2, nx, ny, 19);
+        rust.addColorStop(0, 'rgba(92, 42, 22, 0.55)');
+        rust.addColorStop(1, 'rgba(92, 42, 22, 0)');
+        g.fillStyle = rust;
+        g.beginPath(); g.arc(nx, ny, 19, 0, Math.PI * 2); g.fill();
+
+        g.fillStyle = '#33221a';
+        g.beginPath(); g.arc(nx, ny, 7.5, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(210, 170, 140, 0.35)';
+        g.beginPath(); g.arc(nx - 2, ny - 2, 2.5, 0, Math.PI * 2); g.fill();
+
+        b.fillStyle = 'rgb(240,240,240)';
+        b.beginPath(); b.arc(nx, ny, 8, 0, Math.PI * 2); b.fill();
+      });
+
+      // Small painted pastel dot badge on left
+      g.fillStyle = accentHex;
+      g.beginPath(); g.arc(68, H * 0.5, 9.5, 0, Math.PI * 2); g.fill();
+
+      // Wood-burned lettering (slight warm scorch halo + recessed bump carve!)
+      g.font = '700 54px "Instrument Sans", -apple-system, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.shadowColor = 'rgba(72, 38, 18, 0.65)';
+      g.shadowBlur = 7;
+      g.fillStyle = '#24140c';
+      g.fillText(label.toUpperCase(), 268, H * 0.5 + 3, 376);
+      g.shadowBlur = 0;
+
+      // Carve the letters slightly into the bump map so sunlight rims them
+      b.font = '700 54px "Instrument Sans", -apple-system, sans-serif';
+      b.textAlign = 'center';
+      b.textBaseline = 'middle';
+      b.fillStyle = 'rgb(30,30,30)';
+      b.fillText(label.toUpperCase(), 268, H * 0.5 + 3, 376);
+
+      const map = new THREE.CanvasTexture(cCol);
+      map.anisotropy = 4;
+      const bumpMap = new THREE.CanvasTexture(cBump);
+      bumpMap.anisotropy = 4;
+      return { map, bumpMap };
+    }
+
+    function clearCastleSigns() {
+      while (signGroup.children.length > 0) signGroup.remove(signGroup.children[0]);
+      castleSigns = [];
+      activeChildId = null;
+      activeChildId = null;
+      callbacks.onCardSelect(null);
+    }
+
+    function spawnCastleSigns(sec) {
+      clearCastleSigns();
+      sec.children.forEach((ch, idx) => {
+        const grp = new THREE.Group();
+        const wx = sec.pos.x + ch.pin[0];
+        const wz = sec.pos.z + ch.pin[2];
+        const turretTopY = ch.pin[1] - 0.12;
+
+        // Weathered rough-hewn wooden stake stuck into the sand turret
+        const stakeH = 0.62;
+        const stake = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.032, 0.048, stakeH, 7),
+          postMat
+        );
+        stake.position.y = stakeH * 0.5 - 0.18;
+        grp.add(stake);
+
+        // Beveled, textured driftwood picket signboard with deep bump-mapped grain
+        const { map, bumpMap } = makeWoodenSignMaps(ch.label, sec.color, false, idx + 3);
+        const boardMat = new THREE.MeshStandardMaterial({
+          map,
+          bumpMap,
+          bumpScale: 0.055,
+          roughness: 0.93,
+          metalness: 0.03
+        });
+        const board = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.39, 0.062), boardMat);
+        board.position.set(0, stakeH - 0.16, 0.02);
+        board.rotation.z = ((idx % 2 === 0 ? 1 : -1) * (0.035 + (idx % 3) * 0.015));
+        board.userData = { signIndex: idx };
+        grp.add(board);
+
+        grp.position.set(wx, -0.8, wz);
+        grp.scale.setScalar(0.01);
+        signGroup.add(grp);
+
+        castleSigns.push({
+          grp,
+          board,
+          ch,
+          idx,
+          color: sec.color,
+          parentLabel: sec.label,
+          wx,
+          wz,
+          targetY: turretTopY,
+          collapseTiltX: (idx % 2 === 0 ? 0.55 : -0.45),
+          collapseTiltZ: (idx % 3 === 0 ? -0.65 : 0.6)
+        });
+      });
+    }
+
+  // ---- 4. State: Shore Overview vs. Rising/Built/Collapsing Sandcastle ----
+  let activeSection: PortfolioSection | null = null;
+  let activeChildId: string | null = null;
+  let castleState: 'idle' | 'rising' | 'built' | 'collapsing' = 'idle';
+  let castleProgress = 0.0;
+  let moonMode = false;
+  let orbitHandMode = true;
+  host.style.cursor = 'grab';
+
+  let camAnim: {
+    sPos: THREE.Vector3;
+    ePos: THREE.Vector3;
+    sTar: THREE.Vector3;
+    eTar: THREE.Vector3;
+    t: number;
+  } | null = null;
+
+  function flyTo(pos: THREE.Vector3, target: THREE.Vector3) {
+    camAnim = {
+      sPos: camera.position.clone(),
+      ePos: pos.clone(),
+      sTar: controls.target.clone(),
+      eTar: target.clone(),
+      t: 0,
+    };
+  }
+
+  // Create etched-in-sand word hit targets
+  const wordEls = SECTIONS.map((sec) => {
+    const el = document.createElement('div');
+    el.className = 'sand-word' + (sec.isCrow ? ' crow' : '');
+    el.textContent = sec.label;
+    el.onclick = (e) => {
+      e.stopPropagation();
+      buildSectionCastle(sec);
+    };
+    labelsLayer.appendChild(el);
+    return { sec, el };
+  });
+
+  function highlightSign(selectedId: string | null) {
+    castleSigns.forEach((s) => {
+      const isSel = selectedId !== null && s.ch.id === selectedId;
+      const { map, bumpMap } = makeWoodenSignMaps(s.ch.label, s.color, isSel, s.idx + 3);
+      s.board.material.map = map;
+      s.board.material.bumpMap = bumpMap;
+      s.board.material.needsUpdate = true;
+    });
+  }
+
+  function showChildCard(ch: SectionChild, color: string, parentLabel: string) {
+    activeChildId = ch.id;
+    highlightSign(ch.id);
+    callbacks.onCardSelect({ child: ch, color, parentLabel });
+  }
+
+  function buildSectionCastle(sec: PortfolioSection) {
+    clearCastleSigns();
+    activeSection = sec;
+    buildCastleTarget(sec);
+    castleState = 'rising';
+    castleProgress = 0.0;
+
+    wordEls.forEach(({ el }) => {
+      el.style.display = 'none';
+    });
+    callbacks.onSectionChange(sec);
+    callbacks.onHintChange(`${sec.label.toUpperCase()} CASTLE · CLICK ANY WOODEN SIGN TO INSPECT`);
+
+    spawnCastleSigns(sec);
+
+    const camDest = new THREE.Vector3(
+      sec.pos.x + (isMobile ? 0.0 : 1.0),
+      isMobile ? 8.8 : 7.5,
+      sec.pos.z + (isMobile ? 9.4 : 8.4)
+    );
+    const lookDest = new THREE.Vector3(sec.pos.x + (isMobile ? 0.0 : 0.55), 1.45, sec.pos.z);
+    flyTo(camDest, lookDest);
+
+    spawnSandGrains(sec.pos.x, 0.4, sec.pos.z, 90, 2.2);
+  }
+
+  function collapseBackToShore() {
+    if (!activeSection && castleState === 'idle') return;
+    activeChildId = null;
+    callbacks.onCardSelect(null);
+    callbacks.onSectionChange(null);
+    castleState = 'collapsing';
+    castleTarget.fill(0);
+
+    if (activeSection) {
+      spawnSandGrains(activeSection.pos.x, 1.6, activeSection.pos.z, 140, 2.4);
+    }
+    callbacks.onHintChange('COLLAPSING BACK INTO THE SHORE…');
+    flyTo(HOME_CAM, HOME_TARGET);
+  }
+
+  function syncMouseButtons() {
+    controls.mouseButtons.LEFT = orbitHandMode ? THREE.MOUSE.ROTATE : null;
+    controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE;
+  }
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Shift') {
+      controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
+      host.style.cursor = 'grab';
+    }
+  };
+  const onKeyUp = (e: KeyboardEvent) => {
+    if (e.key === 'Shift') {
+      syncMouseButtons();
+      host.style.cursor = orbitHandMode ? 'grab' : 'crosshair';
+    }
+  };
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+
+  // ---- Slow Rising High-Tide Surge & Manual Tide Wash ----
+  let tideActive = false;
+  let tidePhase = 0.0;
+  let tideMaxReach = 18.5;
+  let tideWetReach = 0.0;
+  let tideIdleTimer = 0.0;
+
+  function triggerTideWash(reach = 18.5) {
+    if (tideActive && tidePhase < 0.55) return;
+    tideActive = true;
+    tidePhase = 0.0;
+    tideMaxReach = reach;
+    tideIdleTimer = 0.0;
+    callbacks.onTideChange(true);
+  }
+
+  // ---- Pointer Click-and-Drag Sand Carving ----
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let isCarving = false;
+  let lastCarvePt: { x: number; z: number } | null = null;
+
+  function hitSand(clientX: number, clientY: number) {
+    pointer.x = (clientX / window.innerWidth) * 2 - 1;
+    pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObject(sandMesh, false);
+    return hits.length > 0 ? hits[0].point : null;
+  }
+
+  let downSignPt: { x: number; y: number } | null = null;
+  const onPointerDown = (e: PointerEvent) => {
+    camAnim = null;
+    downSignPt = { x: e.clientX, y: e.clientY };
+    if (orbitHandMode || e.button === 2 || e.shiftKey) return;
+    const pt = hitSand(e.clientX, e.clientY);
+    if (pt) {
+      isCarving = true;
+      carveSandAt(pt.x, pt.z, null, null);
+      lastCarvePt = { x: pt.x, z: pt.z };
+    }
+  };
+
+  const onPointerMove = (e: PointerEvent) => {
+    if (!isCarving || orbitHandMode) return;
+    const pt = hitSand(e.clientX, e.clientY);
+    if (pt) {
+      carveSandAt(pt.x, pt.z, lastCarvePt ? lastCarvePt.x : null, lastCarvePt ? lastCarvePt.z : null);
+      lastCarvePt = { x: pt.x, z: pt.z };
+    }
+  };
+
+  const onPointerUp = (e: PointerEvent) => {
+    if (downSignPt && castleSigns.length > 0 && castleState === 'built') {
+      const d = Math.hypot(e.clientX - downSignPt.x, e.clientY - downSignPt.y);
+      if (d < 8) {
+        pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const signHits = raycaster.intersectObjects(castleSigns.map((s) => s.board), false);
+        if (signHits.length > 0) {
+          const si = signHits[0].object.userData.signIndex;
+          const s = castleSigns[si];
+          if (s) showChildCard(s.ch, s.color, s.parentLabel);
+        }
+      }
+    }
+    downSignPt = null;
+    isCarving = false;
+    lastCarvePt = null;
+  };
+
+  const onWheel = (e: WheelEvent) => {
+    if (e.ctrlKey) e.preventDefault();
+  };
+
+  const onResize = () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  };
+
+  renderer.domElement.addEventListener('pointerdown', onPointerDown);
+  renderer.domElement.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('wheel', onWheel, { passive: false });
+  window.addEventListener('resize', onResize);
+
+  // URL preview params (?open=projects&instant=1, ?moon=1, ?tide=1, ?resume=1, ?tilt=1)
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('moon') === '1') {
+    moonMode = true;
+    sandMat.uniforms.uMoon.value = 1.0;
+    skyMat.uniforms.uMoon.value = 1.0;
+    wordEls.forEach(({ el }) => el.classList.add('moonlit'));
+    callbacks.onMoonChange(true);
+  }
+  if (urlParams.get('tide') === '1') {
+    tideActive = true;
+    tidePhase = 0.42;
+    tideMaxReach = 14.0;
+    tideWetReach = 13.5;
+    callbacks.onTideChange(true);
+  }
+  if (urlParams.get('resume') === '1') {
+    callbacks.onResumeRequest();
+  }
+  if (urlParams.get('tilt') === '1') {
+    camera.position.set(0.0, 5.2, 8.5);
+    controls.target.set(0.0, 0.8, -14.0);
+  }
+  const autoOpen = urlParams.get('open');
+  if (autoOpen) {
+    const found = SECTIONS.find((s) => s.id === autoOpen);
+    if (found) {
+      buildSectionCastle(found);
+      if (urlParams.get('instant') === '1') {
+        castleCur.set(castleTarget);
+        castleProgress = 1.0;
+        castleState = 'built';
+        uploadHeightTexture();
+        camera.position.set(found.pos.x + 0.8, 6.2, found.pos.z + 6.6);
+        controls.target.set(found.pos.x + 0.45, 1.05, found.pos.z);
+        camAnim = null;
+        if (found.children.length > 0) showChildCard(found.children[0], found.color, found.label);
+      }
+    }
+  }
+
+  // ---- Main Simulation & Render Loop ----
+  const clock = new THREE.Clock();
+  const proj = new THREE.Vector3();
+  const tmpCollapse = new Float32Array(GRID * GRID);
+  let rafId = 0;
+
+  function animate() {
+    rafId = requestAnimationFrame(animate);
+    const dt = Math.min(0.05, clock.getDelta());
+    const t = clock.getElapsedTime();
+
+    sandMat.uniforms.uTime.value = t;
+    skyMat.uniforms.uTime.value = t;
+    const targetMoon = moonMode ? 1.0 : 0.0;
+    sandMat.uniforms.uMoon.value += (targetMoon - sandMat.uniforms.uMoon.value) * Math.min(1, dt * 3.0);
+    skyMat.uniforms.uMoon.value = sandMat.uniforms.uMoon.value;
+
+    const mVal = sandMat.uniforms.uMoon.value;
+    propSunLight.color.setRGB(1.0 - mVal * 0.36, 0.81 - mVal * 0.12, 0.64 + mVal * 0.32);
+    propSunLight.intensity = 1.85 - mVal * 0.75;
+    propHemiLight.color.setRGB(0.83 - mVal * 0.52, 0.64 - mVal * 0.32, 0.60 - mVal * 0.05);
+    propHemiLight.groundColor.setRGB(0.23 - mVal * 0.14, 0.17 - mVal * 0.09, 0.16 + mVal * 0.04);
+
+    if (castleState === 'rising') {
+      castleProgress = Math.min(1.0, castleProgress + dt * 0.78);
+      const ease = 1.0 - Math.pow(1.0 - castleProgress, 2.6);
+      for (let i = 0; i < GRID * GRID; i++) {
+        const tgt = castleTarget[i];
+        if (tgt > 0.001) {
+          const nextH = tgt * ease;
+          if (Math.abs(nextH - castleCur[i]) > 0.002) {
+            disturbMask[i] = Math.min(1.0, disturbMask[i] + dt * 1.4);
+          }
+          castleCur[i] = nextH;
+        }
+      }
+      if (activeSection && Math.random() < 0.75) {
+        spawnSandGrains(
+          activeSection.pos.x + (Math.random() - 0.5) * 3.6,
+          0.3 + ease * 1.6,
+          activeSection.pos.z + (Math.random() - 0.5) * 3.2,
+          10,
+          1.2
+        );
+      }
+      heightDirty = true;
+      if (castleProgress >= 1.0) {
+        castleState = 'built';
+        if (activeSection && activeSection.children.length > 0) {
+          showChildCard(activeSection.children[0], activeSection.color, activeSection.label);
+        }
+      }
+    } else if (castleState === 'collapsing') {
+      tmpCollapse.set(castleCur);
+      let maxRem = 0.0;
+      const slumpRate = Math.min(0.24, dt * 7.5);
+      const sinkFactor = Math.max(0.0, 1.0 - dt * 1.35);
+      for (let iz = 1; iz < GRID - 1; iz++) {
+        for (let ix = 1; ix < GRID - 1; ix++) {
+          const k = idx(ix, iz);
+          const c = tmpCollapse[k];
+          if (
+            c > 0.002 ||
+            tmpCollapse[k - 1] > 0.002 ||
+            tmpCollapse[k + 1] > 0.002 ||
+            tmpCollapse[k - GRID] > 0.002 ||
+            tmpCollapse[k + GRID] > 0.002
+          ) {
+            const avg =
+              (tmpCollapse[k - 1] + tmpCollapse[k + 1] + tmpCollapse[k - GRID] + tmpCollapse[k + GRID]) * 0.25;
+            const slumped = (c + (avg - c) * slumpRate * 3.6) * sinkFactor;
+            castleCur[k] = slumped < 0.006 ? 0.0 : slumped;
+            if (slumped > maxRem) maxRem = slumped;
+            if (c > 0.04) disturbMask[k] = Math.min(1.0, disturbMask[k] + dt * 1.8);
+          }
+        }
+      }
+      if (activeSection && maxRem > 0.12 && Math.random() < 0.85) {
+        spawnSandGrains(
+          activeSection.pos.x + (Math.random() - 0.5) * 4.2,
+          0.2 + maxRem * 0.75,
+          activeSection.pos.z + (Math.random() - 0.5) * 3.8,
+          16,
+          1.6
+        );
+      }
+      heightDirty = true;
+      if (maxRem < 0.025) {
+        castleCur.fill(0);
+        clearCastleSigns();
+        castleState = 'idle';
+        activeSection = null;
+        callbacks.onHintChange(DEFAULT_HINT);
+      }
+    }
+
+    if (castleSigns.length > 0) {
+      for (let i = 0; i < castleSigns.length; i++) {
+        const s = castleSigns[i];
+        const camYaw = Math.atan2(camera.position.x - s.wx, camera.position.z - s.wz);
+        if (castleState === 'rising' || castleState === 'built') {
+          const p = castleState === 'built' ? 1.0 : Math.max(0, (castleProgress - 0.35) / 0.65);
+          const ease = 1.0 - Math.pow(1.0 - p, 2.4);
+          const hGround = sampleHeight(s.wx, s.wz);
+          s.grp.position.set(s.wx, hGround - 0.55 * (1.0 - ease), s.wz);
+          s.grp.scale.setScalar(Math.max(0.01, ease));
+          s.grp.rotation.set(0, camYaw, 0);
+        } else if (castleState === 'collapsing') {
+          const hGround = sampleHeight(s.wx, s.wz);
+          const sink = Math.max(0, Math.min(1, (hGround - 0.32) / Math.max(0.4, s.targetY - 0.32)));
+          s.grp.position.set(s.wx, hGround - 0.5 * (1.0 - sink), s.wz);
+          s.grp.scale.setScalar(Math.max(0.01, sink));
+          s.grp.rotation.set(s.collapseTiltX * (1.0 - sink), camYaw, s.collapseTiltZ * (1.0 - sink));
+        }
+      }
+    }
+
+    if (castleState === 'idle' && !tideActive) {
+      tideIdleTimer += dt;
+      if (tideIdleTimer >= 46.0) {
+        triggerTideWash(18.0);
+      }
+    } else if (castleState !== 'idle') {
+      tideIdleTimer = 0.0;
+    }
+
+    let curTideOffset = 0.0;
+    if (tideActive) {
+      tidePhase += dt / 15.0;
+      if (tidePhase >= 1.0) {
+        tideActive = false;
+        tidePhase = 0.0;
+        curTideOffset = 0.0;
+        callbacks.onTideChange(false);
+      } else {
+        const swell = Math.sin(tidePhase * Math.PI);
+        curTideOffset = Math.pow(swell, 1.35) * tideMaxReach;
+        if (curTideOffset > tideWetReach) tideWetReach = curTideOffset;
+      }
+    } else if (tideWetReach > 0.01) {
+      tideWetReach = Math.max(0.0, tideWetReach - dt * 0.55);
+    }
+    sandMat.uniforms.uTideOffset.value = curTideOffset;
+    sandMat.uniforms.uWetReach.value = tideWetReach;
+
+    let anyMelt = false;
+    const meltDecay = Math.max(0.0, 1.0 - dt * 0.22);
+    const meltBlur = Math.min(0.18, dt * 1.6);
+    const tideWashDecay = Math.max(0.0, 1.0 - dt * 4.2);
+    tmpCollapse.set(carveDelta);
+    for (let iz = 1; iz < GRID - 1; iz++) {
+      const wz = (0.5 - iz / (GRID - 1)) * WORLD_SIZE;
+      const approxShore = -12.8 + 1.0 + curTideOffset;
+      const underWater = wz < approxShore + 0.6;
+      for (let ix = 1; ix < GRID - 1; ix++) {
+        const k = idx(ix, iz);
+        const v = tmpCollapse[k];
+        if (Math.abs(v) > 0.0012) {
+          const avg =
+            (tmpCollapse[k - 1] + tmpCollapse[k + 1] + tmpCollapse[k - GRID] + tmpCollapse[k + GRID]) * 0.25;
+          const decay = underWater ? tideWashDecay : meltDecay;
+          const blur = underWater ? 0.32 : meltBlur;
+          const next = (v + (avg - v) * blur) * decay;
+          carveDelta[k] = Math.abs(next) < 0.0015 ? 0.0 : next;
+          anyMelt = true;
+        }
+      }
+    }
+    for (let i = 0; i < GRID * GRID; i++) {
+      if (disturbMask[i] > 0.002) {
+        disturbMask[i] = Math.max(0.0, disturbMask[i] - dt * 0.28);
+        anyMelt = true;
+      }
+    }
+    if (heightDirty || anyMelt) uploadHeightTexture();
+
+    let grainsDirty = false;
+    for (let i = 0; i < GRAIN_MAX; i++) {
+      const g = grainVel[i];
+      if (g.life < g.maxLife) {
+        g.life += dt;
+        g.vy -= 5.8 * dt;
+        grainPos[i * 3] += g.vx * dt;
+        grainPos[i * 3 + 1] += g.vy * dt;
+        grainPos[i * 3 + 2] += g.vz * dt;
+        if (grainPos[i * 3 + 1] < 0.05 || g.life >= g.maxLife) {
+          grainPos[i * 3 + 1] = -99;
+          g.life = g.maxLife;
+        }
+        grainsDirty = true;
+      }
+    }
+    if (grainsDirty) grainGeo.attributes.position.needsUpdate = true;
+
+    if (camAnim) {
+      camAnim.t = Math.min(1, camAnim.t + dt * 1.15);
+      const ease = 1 - Math.pow(1 - camAnim.t, 3);
+      camera.position.lerpVectors(camAnim.sPos, camAnim.ePos, ease);
+      controls.target.lerpVectors(camAnim.sTar, camAnim.eTar, ease);
+      if (camAnim.t >= 1) camAnim = null;
+    }
+    controls.update();
+
+    if (castleState === 'idle') {
+      wordEls.forEach(({ sec, el }) => {
+        const h = sampleHeight(sec.pos.x, sec.pos.z);
+        proj.set(sec.pos.x, h + 0.05, sec.pos.z).project(camera);
+        if (proj.z < 1) {
+          el.style.left = `${(proj.x * 0.5 + 0.5) * window.innerWidth}px`;
+          el.style.top = `${(-proj.y * 0.5 + 0.5) * window.innerHeight}px`;
+          el.style.display = 'block';
+        } else {
+          el.style.display = 'none';
+        }
+      });
+    }
+
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  return {
+    setOrbitMode(orbit: boolean) {
+      orbitHandMode = orbit;
+      syncMouseButtons();
+      host.style.cursor = orbitHandMode ? 'grab' : 'crosshair';
+    },
+    triggerTide() {
+      const reach = castleState === 'idle' ? 19.5 : 8.5;
+      triggerTideWash(reach);
+    },
+    setMoonMode(moon: boolean) {
+      moonMode = moon;
+      wordEls.forEach(({ el }) => el.classList.toggle('moonlit', moonMode));
+    },
+    collapseBackToShore,
+    clearSelectedSign() {
+      activeChildId = null;
+      highlightSign(null);
+    },
+    destroy() {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('resize', onResize);
+      renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+      renderer.domElement.removeEventListener('pointermove', onPointerMove);
+      controls.dispose();
+      renderer.dispose();
+      if (renderer.domElement.parentElement === host) {
+        host.removeChild(renderer.domElement);
+      }
+      wordEls.forEach(({ el }) => el.remove());
+    },
+  };
+}
