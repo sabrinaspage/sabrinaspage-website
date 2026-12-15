@@ -1448,6 +1448,13 @@ export function mountSandScene(
   };
 
   const onPointerMove = (e: PointerEvent) => {
+    if (!isCarving && e.buttons === 0 && castleSigns.length > 0 && castleState === 'built') {
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hoveringSign = raycaster.intersectObjects(castleSigns.map((s) => s.board), false).length > 0;
+      host.style.cursor = hoveringSign ? 'pointer' : (orbitHandMode ? 'grab' : 'crosshair');
+    }
     if (!isCarving || orbitHandMode) return;
     const pt = hitSand(e.clientX, e.clientY);
     if (pt) {
