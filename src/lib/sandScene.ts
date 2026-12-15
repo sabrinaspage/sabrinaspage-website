@@ -79,8 +79,10 @@ export function mountSandScene(
     controls.minDistance = 5.5;
     controls.maxDistance = 52;
     controls.minPolarAngle = 0.06;
-    controls.maxPolarAngle = Math.PI * 0.475;
+    controls.maxPolarAngle = Math.PI * 0.94;
     controls.target.copy(HOME_TARGET);
+    let baseTargetY = HOME_TARGET.y;
+    const MIN_CAM_Y = 2.0;
     controls.enableRotate = true;
     controls.enablePan = false;
     controls.mouseButtons = {
@@ -193,39 +195,6 @@ export function mountSandScene(
 
             col = mix(col, mix(dayWispSoft, nightWispSoft, uMoon), wispSoft * mix(0.68, 0.32, uMoon));
             col = mix(col, mix(dayWispCore, nightWispCore, uMoon), wispCore * mix(0.54, 0.22, uMoon));
-
-            float nightGlintScale = mix(1.0, 0.30, uMoon);
-            vec3 glintTint = mix(vec3(1.0, 1.0, 1.0), vec3(0.74, 0.77, 0.84), uMoon);
-
-            // Layer 1: crisp 4-point silver glitter sparks riding along the drifting charcoal wisps
-            vec2 gCoord1 = (wp + vec2(tFlow * 0.45, 0.0)) * vec2(13.0, 20.0);
-            vec2 gCell1 = floor(gCoord1);
-            vec2 gFrac1 = fract(gCoord1) - 0.5;
-            float gRnd1 = hash21(gCell1);
-            if (gRnd1 > 0.68) {
-              vec2 gOff1 = (vec2(hash21(gCell1 + 3.1), hash21(gCell1 + 7.4)) - 0.5) * 0.52;
-              vec2 d1 = gFrac1 - gOff1;
-              float dist1 = length(d1);
-              float tw1 = pow(0.5 + 0.5 * sin(uTime * (2.6 + gRnd1 * 4.0) + gRnd1 * 62.8), 1.6);
-              float core1 = smoothstep(0.17, 0.02, dist1);
-              float cross1 = smoothstep(0.045, 0.008, abs(d1.x)) * smoothstep(0.28, 0.02, abs(d1.y))
-                           + smoothstep(0.045, 0.008, abs(d1.y)) * smoothstep(0.28, 0.02, abs(d1.x));
-              float glint1 = max(core1, cross1 * 0.78) * tw1 * (0.28 + 0.72 * wispSoft) * skyMask * nightGlintScale;
-              col = mix(col, glintTint, clamp(glint1 * 0.96, 0.0, 0.98));
-            }
-
-            // Layer 2: fine shimmering silver mica dust across the wisps
-            vec2 gCoord2 = (wp - vec2(tFlow * 0.30, 0.0)) * vec2(26.0, 40.0);
-            vec2 gCell2 = floor(gCoord2);
-            vec2 gFrac2 = fract(gCoord2) - 0.5;
-            float gRnd2 = hash21(gCell2 + 41.3);
-            if (gRnd2 > 0.64) {
-              vec2 gOff2 = (vec2(hash21(gCell2 + 9.2), hash21(gCell2 + 15.7)) - 0.5) * 0.55;
-              float dist2 = length(gFrac2 - gOff2);
-              float tw2 = pow(0.5 + 0.5 * sin(uTime * (3.4 + gRnd2 * 4.8) + gRnd2 * 91.2), 1.9);
-              float glint2 = smoothstep(0.20, 0.025, dist2) * tw2 * (0.22 + 0.78 * wispSoft) * skyMask * nightGlintScale;
-              col = mix(col, glintTint, clamp(glint2 * 0.88, 0.0, 0.94));
-            }
           }
 
           // Delicate twinkling silver stars in Night Ink mode
@@ -244,7 +213,8 @@ export function mountSandScene(
           }
 
           // Monochrome Celestial Orb: stark black-ink sun in Paper & Ink, glowing white moon in Night Ink
-          vec3 orbDir = normalize(vec3(-0.06, 0.095, -0.99));
+          // Placed 75 deg to the left of straight-ahead (-Z) and ~19 deg above the horizon
+          vec3 orbDir = normalize(vec3(-0.913, 0.326, -0.245));
           float orbDot = dot(normalize(vDir), orbDir);
           float orbAng = acos(clamp(orbDot, -1.0, 1.0));
           float orbRadius = 0.048;
@@ -260,7 +230,10 @@ export function mountSandScene(
           // Crisp disc with subtle dry-ink / lunar surface texture
           float disc = 1.0 - smoothstep(orbRadius - 0.0045, orbRadius + 0.0025, orbAng);
           if (disc > 0.001) {
-            vec2 orbLocal = (vDir.xy - orbDir.xy) / orbRadius;
+            vec3 orbRight = normalize(cross(vec3(0.0, 1.0, 0.0), orbDir));
+            vec3 orbUp    = cross(orbDir, orbRight);
+            vec3 dOrb     = normalize(vDir) - orbDir;
+            vec2 orbLocal = vec2(dot(dOrb, orbRight), dot(dOrb, orbUp)) / orbRadius;
             float surf = sFbm(orbLocal * 3.8 + vec2(2.1, -1.4));
             float rimShade = smoothstep(0.35, 1.0, length(orbLocal));
             // Paper & Ink: deep matte sumi-e black sun with faint ink-paper edge tooth
@@ -459,16 +432,22 @@ export function mountSandScene(
         stampCylinder(castleTarget, cx, cz, 0.92, 2.55, 0.45, 0.16);
         stampCylinder(castleTarget, cx, cz, 0.36, 2.95, 0.55, 0.0);
       } else if (section.arch === 'terraces') {
-        // EXPERIENCE: Sculpted stepped desert mesa / terraced sand dunes
-        stampCylinder(castleTarget, cx, cz, 2.55, 0.72, 0.55, 0.0);
-        stampCylinder(castleTarget, cx - 0.15, cz + 0.1, 1.85, 1.38, 0.48, 0.0);
-        stampCylinder(castleTarget, cx - 0.1, cz - 0.05, 1.15, 2.02, 0.45, 0.0);
-        stampCylinder(castleTarget, cx, cz - 0.1, 0.55, 2.42, 0.42, 0.08);
-        // Side bastion dunes for each role
-        stampCylinder(castleTarget, cx - 1.7, cz + 0.5, 0.68, 1.68, 0.48, 0.0);
-        stampCylinder(castleTarget, cx + 1.65, cz + 0.6, 0.64, 1.45, 0.48, 0.0);
-        stampCylinder(castleTarget, cx - 1.1, cz - 1.6, 0.58, 1.12, 0.52, 0.0);
-        stampCylinder(castleTarget, cx + 1.25, cz - 1.5, 0.55, 1.02, 0.52, 0.0);
+        // EXPERIENCE: Grand twin-gatehouse citadel with flanking turrets & tall central keep
+        // Raised crisp plinth
+        stampBoxWall(castleTarget, cx, cz, 2.25, 1.95, 0.58, 0.42);
+        // Curtain walls connecting the outer turrets
+        stampBoxWall(castleTarget, cx, cz - 1.25, 1.85, 0.28, 1.15, 0.36);
+        stampBoxWall(castleTarget, cx - 1.75, cz, 0.28, 1.25, 1.05, 0.36);
+        stampBoxWall(castleTarget, cx + 1.75, cz, 0.28, 1.25, 1.05, 0.36);
+        // Front twin gatehouse towers (leaving a clear gate arch gap between them)
+        stampCylinder(castleTarget, cx - 1.25, cz + 1.25, 0.62, 1.92, 0.32, 0.14);
+        stampCylinder(castleTarget, cx + 1.25, cz + 1.25, 0.62, 1.92, 0.32, 0.14);
+        // Rear corner turrets
+        stampCylinder(castleTarget, cx - 1.80, cz - 1.25, 0.58, 1.78, 0.32, 0.13);
+        stampCylinder(castleTarget, cx + 1.80, cz - 1.25, 0.58, 1.78, 0.32, 0.13);
+        // Commanding central keep + crown spire
+        stampCylinder(castleTarget, cx, cz - 0.35, 0.88, 2.55, 0.34, 0.16);
+        stampCylinder(castleTarget, cx, cz - 0.35, 0.36, 2.95, 0.42, 0.0);
       } else if (section.arch === 'nautilus') {
         // ABOUT: Sweeping spiral shell dune rising to a central crest
         for (let s = 0; s < 26; s++) {
@@ -483,15 +462,17 @@ export function mountSandScene(
         }
         stampCylinder(castleTarget, cx, cz, 0.68, 2.18, 0.45, 0.08);
       } else if (section.arch === 'ziggurat') {
-        // EDUCATION: Crisp stepped sand ziggurat with 4 cardinal ramps
-        stampBoxWall(castleTarget, cx, cz, 2.25, 2.25, 0.72, 0.95);
-        stampBoxWall(castleTarget, cx, cz, 1.52, 1.52, 1.38, 0.75);
-        stampBoxWall(castleTarget, cx, cz, 0.92, 0.92, 1.98, 0.60);
-        stampBoxWall(castleTarget, cx, cz, 0.48, 0.48, 2.42, 0.42);
-        // 4 stepped terrace pillars
-        stampCylinder(castleTarget, cx - 1.65, cz + 0.85, 0.52, 1.42, 0.42, 0.08);
-        stampCylinder(castleTarget, cx + 1.65, cz + 0.85, 0.52, 1.42, 0.42, 0.08);
-        stampCylinder(castleTarget, cx, cz - 1.7, 0.52, 1.42, 0.42, 0.08);
+        // EDUCATION: Crisp stepped abbey castle with 4 corner spire turrets & tall bell tower
+        stampBoxWall(castleTarget, cx, cz, 1.95, 1.65, 0.72, 0.38);
+        stampBoxWall(castleTarget, cx, cz, 1.22, 1.05, 1.42, 0.34);
+        // 4 slender crenellated corner turrets
+        stampCylinder(castleTarget, cx - 1.75, cz - 1.35, 0.54, 1.85, 0.30, 0.13);
+        stampCylinder(castleTarget, cx + 1.75, cz - 1.35, 0.54, 1.85, 0.30, 0.13);
+        stampCylinder(castleTarget, cx - 1.75, cz + 1.35, 0.54, 1.72, 0.30, 0.13);
+        stampCylinder(castleTarget, cx + 1.75, cz + 1.35, 0.54, 1.72, 0.30, 0.13);
+        // Tall central belfry keep + slender spire
+        stampCylinder(castleTarget, cx, cz, 0.78, 2.42, 0.34, 0.15);
+        stampCylinder(castleTarget, cx, cz, 0.32, 2.92, 0.40, 0.0);
       } else if (section.arch === 'courtyard') {
         // COMMUNITY: Four rounded sand pavilions framing a sunlit amphitheater
         stampCylinder(castleTarget, cx - 1.75, cz - 1.2, 0.72, 1.72, 0.45, 0.11);
@@ -516,9 +497,9 @@ export function mountSandScene(
         for (let ix = 1; ix < GRID - 1; ix++) {
           const k = idx(ix, iz);
           castleTarget[k] = (
-            tmp[k] * 4 +
+            tmp[k] * 8 +
             tmp[k - 1] + tmp[k + 1] + tmp[k - GRID] + tmp[k + GRID]
-          ) / 8.0;
+          ) / 12.0;
         }
       }
     }
@@ -630,7 +611,7 @@ export function mountSandScene(
     uploadHeightTexture();
 
     // ---- 3. Granular Sand Mesh + Custom Ray-Marched Shadow & Quartz Sparkle Shader ----
-    const sandSegs = isMobile ? 128 : 224;
+    const sandSegs = isMobile ? 200 : 280;
     const sandGeo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, sandSegs, sandSegs);
     sandGeo.rotateX(-Math.PI / 2);
 
@@ -790,7 +771,7 @@ export function mountSandScene(
             float sh = decodeH(curUv);
             float diff = sh - rayH;
             if (diff > 0.0) {
-              shadow = min(shadow, clamp(1.0 - diff * 3.8, 0.24, 1.0));
+              shadow = min(shadow, clamp(1.0 - diff * 2.6, 0.54, 1.0));
             }
           }
 
@@ -833,14 +814,18 @@ export function mountSandScene(
           // Crisp light lift on raised sandcastle walls so architectural forms read cleanly
           albedo = mix(albedo, cDry * 1.06, clamp((hC - 0.5) * 0.28, 0.0, 0.24));
 
-          // Direct raking neutral daylight + overcast fill (monochrome)
+          // Direct raking neutral daylight + softer, lighter fill on raised sandcastles
           vec3 V = normalize(cameraPosition - vWorldPos);
           vec3 H = normalize(L + V);
-          float ndotl = max(dot(Ng, L), 0.0);
+          float castleMask = smoothstep(0.55, 1.25, hC);
+          float rawNdotL = dot(Ng, L);
+          float ndotl = mix(max(rawNdotL, 0.0), clamp((rawNdotL + 0.38) / 1.38, 0.0, 1.0), castleMask);
           vec3 sunCol = mix(vec3(1.06, 1.06, 1.05), vec3(0.84, 0.85, 0.88), uMoon);
           vec3 ambCol = mix(vec3(0.45, 0.45, 0.45), vec3(0.19, 0.19, 0.20), uMoon);
+          vec3 castleAmb = ambCol * mix(1.0, 1.34, castleMask);
+          float castleAo = mix(ao, mix(ao, 1.0, 0.48), castleMask);
 
-          vec3 col = albedo * (ambCol * ao + sunCol * ndotl * shadow * 0.95);
+          vec3 col = albedo * (castleAmb * castleAo + sunCol * ndotl * shadow * mix(0.95, 0.88, castleMask));
 
           // Broad velvety sand sheen + subtle wet-sand sky reflection + quartz micro-facet glints
           // Suppress specular sheen along traced letter furrows so they stay 100% matte dry sand
@@ -1340,6 +1325,7 @@ export function mountSandScene(
   } | null = null;
 
   function flyTo(pos: THREE.Vector3, target: THREE.Vector3) {
+    baseTargetY = target.y;
     camAnim = {
       sPos: camera.position.clone(),
       ePos: pos.clone(),
@@ -1818,6 +1804,17 @@ export function mountSandScene(
       if (camAnim.t >= 1) camAnim = null;
     }
     controls.update();
+    if (!camAnim) {
+      if (camera.position.y < MIN_CAM_Y) {
+        const lift = MIN_CAM_Y - camera.position.y;
+        camera.position.y += lift;
+        controls.target.y += lift;
+      } else if (controls.target.y > baseTargetY && camera.position.y > MIN_CAM_Y) {
+        const drop = Math.min(controls.target.y - baseTargetY, camera.position.y - MIN_CAM_Y);
+        camera.position.y -= drop;
+        controls.target.y -= drop;
+      }
+    }
 
     // Keep carved category words clickable even while another castle is up so clicking a new category swaps seamlessly
     wordEls.forEach(({ sec, el }) => {

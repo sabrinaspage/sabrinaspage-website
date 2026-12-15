@@ -175,7 +175,7 @@ export const SECTIONS: PortfolioSection[] = [
       {
         id: 'hiscox',
         label: 'Hiscox',
-        pin: [0.0, 2.55, -0.1],
+        pin: [0.0, 2.95, -0.35],
         title: 'Hiscox Insurance',
         meta: 'Software Engineer 2 · May 2026 — Present · Remote',
         desc: 'Building accessible, human-centered web products and engineering systems.',
@@ -186,7 +186,7 @@ export const SECTIONS: PortfolioSection[] = [
       {
         id: 'vouch',
         label: 'Vouch',
-        pin: [-1.7, 1.9, 0.5],
+        pin: [-1.25, 2.05, 1.25],
         title: 'Vouch Insurance',
         meta: 'Software Engineer 2 & 1 · Jun 2021 — May 2026 · Remote',
         desc: 'Five years shipping full-stack insurance platform features across TypeScript, React, NestJS, Prisma, GraphQL, Kafka, and Rails.',
@@ -197,7 +197,7 @@ export const SECTIONS: PortfolioSection[] = [
       {
         id: 'beyond',
         label: 'Beyond',
-        pin: [1.65, 1.65, 0.6],
+        pin: [1.25, 2.05, 1.25],
         title: 'Full Stack Developer · Beyond',
         meta: 'Jun 2020 — Jan 2021 · Formerly Brooklyness',
         desc: 'Engineered an internal real-time electric scooter dashboard for a 10-engineer ops team and built a custom purchase/repair/upgrade workflow.',
@@ -208,7 +208,7 @@ export const SECTIONS: PortfolioSection[] = [
       {
         id: 'columbia',
         label: 'Columbia IT',
-        pin: [-1.1, 1.25, -1.6],
+        pin: [-1.80, 1.92, -1.25],
         title: 'Systems Development Intern · Columbia IT',
         meta: 'Feb 2021 — Jun 2021',
         desc: 'Automated Confluence-to-Jira Epic migration with Python and JQL, and contributed to open-source Redivis CSV transfer software.',
@@ -219,7 +219,7 @@ export const SECTIONS: PortfolioSection[] = [
       {
         id: 'dowjones',
         label: 'Dow Jones',
-        pin: [1.25, 1.15, -1.5],
+        pin: [1.80, 1.92, -1.25],
         title: 'Data Science & Analytics Intern · Dow Jones',
         meta: 'Jan 2020',
         desc: 'Data analysis internship focused on analytical tooling and insights.',
@@ -240,7 +240,7 @@ export const SECTIONS: PortfolioSection[] = [
       {
         id: 'ccny',
         label: 'CCNY',
-        pin: [0.0, 2.55, 0.0],
+        pin: [0.0, 2.92, 0.0],
         title: 'The City College of New York',
         meta: 'Computer Science',
         desc: 'Secretary of CCNY SWE (Fall 2022). Web Design and Social Media Chair of CCNY SWE (Fall 2021 — Spring 2022).',
@@ -251,7 +251,7 @@ export const SECTIONS: PortfolioSection[] = [
       {
         id: 'codepath',
         label: 'CodePath',
-        pin: [-1.65, 1.55, 0.85],
+        pin: [-1.75, 1.85, 1.35],
         title: 'CodePath Cyber Security',
         meta: 'Passed with Honors (110%) · 2021',
         desc: 'Intro to Cyber Security, Computer & Information Systems Security / Information Assurance.',
@@ -262,7 +262,7 @@ export const SECTIONS: PortfolioSection[] = [
       {
         id: 'claudecode',
         label: 'Claude Code',
-        pin: [1.65, 1.55, 0.85],
+        pin: [1.75, 1.85, 1.35],
         title: 'Claude Code In Action',
         meta: 'Skilljar by Gainsight · Mar 2026',
         desc: 'Training on Claude Code for AI-assisted software development and coding assistant architecture.',
@@ -273,7 +273,7 @@ export const SECTIONS: PortfolioSection[] = [
       {
         id: 'googleai',
         label: 'Google AI',
-        pin: [0.0, 1.55, -1.7],
+        pin: [-1.75, 1.98, -1.35],
         title: 'Google AI Fundamentals',
         meta: 'Google · Feb 2026 · Credential M3O4548DW6AB',
         desc: 'Foundational AI systems and practical applications certification.',
