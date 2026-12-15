@@ -618,9 +618,9 @@ export function mountSandScene(
           float tB = texture2D(uTextTex, textUv + vec2(0.0, tStep)).r * castleFade;
           float tF = texture2D(uTextTex, textUv - vec2(0.0, tStep)).r * castleFade;
           float tEdge = clamp(tC + (abs(tR - tL) + abs(tF - tB)) * 2.0, 0.0, 1.0);
-          // Subtle matte furrow normal (soft sand trough, never glossy embossed metal)
-          N = normalize(N + vec3((tR - tL) * 0.68, 0.0, (tF - tB) * 0.68));
-          ao *= (1.0 - tC * 0.24);
+          // Subtle matte furrow normal (pure sand color, lit only by the gentle groove slope)
+          N = normalize(N + vec3((tR - tL) * 0.56, 0.0, (tF - tB) * 0.56));
+          ao *= (1.0 - tC * 0.06);
 
           // Multi-scale granular sand micro-bump & wind-ripple normals (3D-aware so steep castle walls stay gritty!)
           vec2 grainUV = vWorldPos.xz + vec2(vWorldPos.y * 0.92, -vWorldPos.y * 0.78);
@@ -675,8 +675,6 @@ export function mountSandScene(
 
           // Freshly carved or collapsing sand shows slightly deeper, damp upturned grains
           albedo = mix(albedo, cDark, disturbed * 0.40);
-          // Subtle damp-sand upturned grain inside finger-traced grooves (matches sand color, no dark ink fill)
-          albedo = mix(albedo, cDark, tC * 0.16);
 
           // Calm coastal shoreline, gentle glassy swells & rising high-tide surge
           float coastCurve = -12.8 + sin(vWorldPos.x * 0.08 + 0.5) * 0.75 + cos(vWorldPos.x * 0.04 - 0.3) * 0.45;
