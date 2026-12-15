@@ -1359,10 +1359,10 @@ export function mountSandScene(
     spawnCastleSigns(sec);
 
     const camDest = isMobile
-      ? new THREE.Vector3(sec.pos.x, 17.5, sec.pos.z + 16.5)
+      ? new THREE.Vector3(sec.pos.x, 14.2, sec.pos.z + 13.5)
       : new THREE.Vector3(sec.pos.x + 1.0, 7.5, sec.pos.z + 8.4);
     const lookDest = isMobile
-      ? new THREE.Vector3(sec.pos.x, 1.1, sec.pos.z)
+      ? new THREE.Vector3(sec.pos.x, 1.2, sec.pos.z)
       : new THREE.Vector3(sec.pos.x + 0.55, 1.45, sec.pos.z);
     flyTo(camDest, lookDest);
 
