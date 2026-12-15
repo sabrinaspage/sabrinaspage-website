@@ -195,8 +195,8 @@ export function mountSandScene(
     tg.fillStyle = '#fff';
     tg.textAlign = 'center';
     tg.textBaseline = 'middle';
-    tg.shadowColor = 'rgba(255,255,255,0.85)';
-    tg.shadowBlur = 7.5;
+    tg.shadowColor = 'rgba(255,255,255,0.55)';
+    tg.shadowBlur = 2.2;
 
     function drawSpacedText(ctx: CanvasRenderingContext2D, text: string, cx: number, cy: number, tracking: number) {
       const chars = text.split('');
@@ -606,21 +606,21 @@ export function mountSandScene(
           float avgH = (hL + hR + hBack + hFront) * 0.25;
           float ao = clamp(1.0 - (avgH - hC) * 4.2, 0.52, 1.08);
 
-          // High-res 1024x1024 finger-traced sand lettering (matte granular sand, zero plastic shine)
+          // High-res 1024x1024 crisp granular finger-traced sand lettering (pure sand color, sharp gritty texture)
           float castleFade = smoothstep(0.95, 0.58, hC);
-          float gJitA = hash12(floor(vWorldPos.xz * 42.0)) - 0.5;
-          float gJitB = hash12(floor(vWorldPos.xz * 42.0) + 19.7) - 0.5;
-          vec2 textUv = vUv + vec2(gJitA, gJitB) * uTextTexel * 2.6;
-          float tStep = uTextTexel * 2.6;
+          float gJitA = hash12(floor(vWorldPos.xz * 78.0)) - 0.5;
+          float gJitB = hash12(floor(vWorldPos.xz * 78.0) + 19.7) - 0.5;
+          vec2 textUv = vUv + vec2(gJitA, gJitB) * uTextTexel * 1.15;
+          float tStep = uTextTexel * 1.45;
           float tC = texture2D(uTextTex, textUv).r * castleFade;
           float tL = texture2D(uTextTex, textUv - vec2(tStep, 0.0)).r * castleFade;
           float tR = texture2D(uTextTex, textUv + vec2(tStep, 0.0)).r * castleFade;
           float tB = texture2D(uTextTex, textUv + vec2(0.0, tStep)).r * castleFade;
           float tF = texture2D(uTextTex, textUv - vec2(0.0, tStep)).r * castleFade;
           float tEdge = clamp(tC + (abs(tR - tL) + abs(tF - tB)) * 2.0, 0.0, 1.0);
-          // Subtle matte furrow normal (pure sand color, lit only by the gentle groove slope)
-          N = normalize(N + vec3((tR - tL) * 0.56, 0.0, (tF - tB) * 0.56));
-          ao *= (1.0 - tC * 0.06);
+          // Crisp matte furrow normal (pure sand color, zero blur)
+          N = normalize(N + vec3((tR - tL) * 0.62, 0.0, (tF - tB) * 0.62));
+          ao *= (1.0 - tC * 0.08);
 
           // Multi-scale granular sand micro-bump & wind-ripple normals (3D-aware so steep castle walls stay gritty!)
           vec2 grainUV = vWorldPos.xz + vec2(vWorldPos.y * 0.92, -vWorldPos.y * 0.78);
@@ -633,7 +633,7 @@ export function mountSandScene(
             (g1 - 0.5) * 0.18 + (g2 - 0.5) * 0.14,
             0.0,
             (hash12(floor(gp1) + 17.3) - 0.5) * 0.18 + microRipple
-          );
+          ) * (1.0 + tEdge * 0.85);
           vec3 Ng = normalize(N + grainPerturb);
 
           // Soft heightfield ray-marched self-shadowing (14 steps toward golden-hour sun)
