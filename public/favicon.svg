@@ -1,6 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-  <rect width="48" height="48" fill="#0A192F"/>
-  <polygon points="24,4 41,14 41,34 24,44 7,34 7,14" fill="none" stroke="#8DE9FF" stroke-width="2"/>
-  <text x="24" y="32" font-family="Arial, sans-serif" font-size="24" font-weight="bold" fill="#8DE9FF" text-anchor="middle">S</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <clipPath id="tile">
+      <rect width="64" height="64" rx="14" ry="14" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <!-- Paper-white sky -->
+    <rect width="64" height="64" fill="#F2F2F0" />
+    <!-- Subtle charcoal sky wisp -->
+    <path d="M-4 14 Q16 9 34 14 T68 12 L68 20 Q46 22 28 18 T-4 20 Z" fill="#D6D6D4" opacity="0.72" />
+    <!-- Crisp 4-point silver-ink glitter star in sky -->
+    <path d="M49 11 L50.4 14.6 L54 16 L50.4 17.4 L49 21 L47.6 17.4 L44 16 L47.6 14.6 Z" fill="#141416" opacity="0.78" />
+    <!-- Deep black-ink ocean band -->
+    <rect y="28" width="64" height="19" fill="#111113" />
+    <!-- Crisp white surf foam wave line -->
+    <path d="M-2 45.5 Q14 42.5 32 45.5 T66 44.5 L66 49 L-2 49 Z" fill="#F6F6F4" />
+    <!-- Ash-gray sand shore -->
+    <path d="M-2 47.5 Q15 45 32 47.8 T66 46.8 L66 66 L-2 66 Z" fill="#C4C4C2" />
+    <!-- Perfectly centered minimalist monochrome sandcastle silhouette -->
+    <path d="
+      M16 53
+      L16 33
+      L20 33 L20 37 L23.5 37 L23.5 33
+      L26.5 33 L26.5 22
+      L29.5 22 L29.5 26 L34.5 26 L34.5 22
+      L37.5 22 L37.5 33
+      L40.5 33 L40.5 37 L44 37 L44 33
+      L48 33 L48 53
+      Z"
+      fill="#161618"
+      stroke="#F2F2F0"
+      stroke-width="1.8"
+      stroke-linejoin="round"
+    />
+    <!-- Centered arched doorway -->
+    <path d="M29 53 L29 45 A3 3 0 0 1 35 45 L35 53 Z" fill="#E4E4E2" />
+  </g>
 </svg>
-
