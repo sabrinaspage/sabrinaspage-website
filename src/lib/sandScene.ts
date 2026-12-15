@@ -193,11 +193,10 @@ export function mountSandScene(
     tg.fillStyle = '#000';
     tg.fillRect(0, 0, TEXT_RES, TEXT_RES);
     tg.fillStyle = '#fff';
-    tg.strokeStyle = 'rgba(255,255,255,0.45)';
     tg.textAlign = 'center';
     tg.textBaseline = 'middle';
-    tg.shadowColor = 'rgba(255,255,255,0.65)';
-    tg.shadowBlur = 3.5;
+    tg.shadowColor = 'rgba(255,255,255,0.85)';
+    tg.shadowBlur = 7.5;
 
     function drawSpacedText(ctx: CanvasRenderingContext2D, text: string, cx: number, cy: number, tracking: number) {
       const chars = text.split('');
@@ -218,11 +217,11 @@ export function mountSandScene(
       const py = (1.0 - v) * TEXT_RES; // CanvasTexture flipY=true maps v=1 to canvas y=0
       const label = sec.label.toUpperCase();
       if (sec.isCrow) {
-        tg.font = '700 23px "Instrument Sans", "Helvetica Neue", Arial, sans-serif';
-        drawSpacedText(tg, label, px, py, 4.2);
+        tg.font = '600 23px "Instrument Sans", "Helvetica Neue", Arial, sans-serif';
+        drawSpacedText(tg, label, px, py, 5.0);
       } else {
-        tg.font = '700 29px "Instrument Sans", "Helvetica Neue", Arial, sans-serif';
-        drawSpacedText(tg, label, px, py, 4.8);
+        tg.font = '600 29px "Instrument Sans", "Helvetica Neue", Arial, sans-serif';
+        drawSpacedText(tg, label, px, py, 5.5);
       }
     }
     const textTex = new THREE.CanvasTexture(textCanvas);
@@ -607,17 +606,17 @@ export function mountSandScene(
           float avgH = (hL + hR + hBack + hFront) * 0.25;
           float ao = clamp(1.0 - (avgH - hC) * 4.2, 0.52, 1.08);
 
-          // High-res 1024x1024 physically carved-in-sand lettering (fades smoothly under rising castles)
+          // High-res 1024x1024 finger-traced sand lettering (same sand color, lit purely by groove normals)
           float castleFade = smoothstep(0.95, 0.58, hC);
-          float tStep = uTextTexel * 1.45;
+          float tStep = uTextTexel * 2.2;
           float tC = texture2D(uTextTex, vUv).r * castleFade;
           float tL = texture2D(uTextTex, vUv - vec2(tStep, 0.0)).r * castleFade;
           float tR = texture2D(uTextTex, vUv + vec2(tStep, 0.0)).r * castleFade;
           float tB = texture2D(uTextTex, vUv + vec2(0.0, tStep)).r * castleFade;
           float tF = texture2D(uTextTex, vUv - vec2(0.0, tStep)).r * castleFade;
-          // Recessed groove normal: slope inward toward deeper carved strokes
-          N = normalize(N + vec3((tR - tL) * 1.65, 0.0, (tF - tB) * 1.65));
-          ao *= (1.0 - tC * 0.42);
+          // Soft rounded furrow normal: looks like a finger traced through the sand
+          N = normalize(N + vec3((tR - tL) * 1.45, 0.0, (tF - tB) * 1.45));
+          ao *= (1.0 - tC * 0.16);
 
           // Multi-scale granular sand micro-bump & wind-ripple normals (3D-aware so steep castle walls stay gritty!)
           vec2 grainUV = vWorldPos.xz + vec2(vWorldPos.y * 0.92, -vWorldPos.y * 0.78);
@@ -672,9 +671,8 @@ export function mountSandScene(
 
           // Freshly carved or collapsing sand shows slightly deeper, damp upturned grains
           albedo = mix(albedo, cDark, disturbed * 0.40);
-          // Crisp carved-in-sand letter trough shading (high-contrast graphite shadow in Paper & Ink, pale lunar groove in Night Ink)
-          vec3 carvedTint = mix(cDark * 0.28, vec3(0.76, 0.76, 0.78), uMoon);
-          albedo = mix(albedo, carvedTint, tC * mix(0.78, 0.48, uMoon));
+          // Subtle damp-sand upturned grain inside finger-traced grooves (matches sand color, no dark ink fill)
+          albedo = mix(albedo, cDark, tC * 0.16);
 
           // Calm coastal shoreline, gentle glassy swells & rising high-tide surge
           float coastCurve = -12.8 + sin(vWorldPos.x * 0.08 + 0.5) * 0.75 + cos(vWorldPos.x * 0.04 - 0.3) * 0.45;
