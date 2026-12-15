@@ -184,6 +184,53 @@ export function mountSandScene(
       };
     }
 
+    // High-resolution 1024x1024 carved-in-sand lettering height/groove map (clean geometric sans-serif!)
+    const TEXT_RES = 1024;
+    const textCanvas = document.createElement('canvas');
+    textCanvas.width = TEXT_RES;
+    textCanvas.height = TEXT_RES;
+    const tg = textCanvas.getContext('2d')!;
+    tg.fillStyle = '#000';
+    tg.fillRect(0, 0, TEXT_RES, TEXT_RES);
+    tg.fillStyle = '#fff';
+    tg.strokeStyle = 'rgba(255,255,255,0.45)';
+    tg.textAlign = 'center';
+    tg.textBaseline = 'middle';
+    tg.shadowColor = 'rgba(255,255,255,0.65)';
+    tg.shadowBlur = 3.5;
+
+    function drawSpacedText(ctx: CanvasRenderingContext2D, text: string, cx: number, cy: number, tracking: number) {
+      const chars = text.split('');
+      const widths = chars.map((ch) => ctx.measureText(ch).width);
+      const totalW = widths.reduce((a, b) => a + b, 0) + tracking * Math.max(0, chars.length - 1);
+      let x = cx - totalW * 0.5;
+      for (let i = 0; i < chars.length; i++) {
+        const w = widths[i];
+        ctx.fillText(chars[i], x + w * 0.5, cy);
+        x += w + tracking;
+      }
+    }
+
+    for (const sec of SECTIONS) {
+      const u = (sec.pos.x / WORLD_SIZE) + 0.5;
+      const v = 0.5 - (sec.pos.z / WORLD_SIZE); // v=1 at -Z (top of beach), v=0 at +Z (front)
+      const px = u * TEXT_RES;
+      const py = (1.0 - v) * TEXT_RES; // CanvasTexture flipY=true maps v=1 to canvas y=0
+      const label = sec.label.toUpperCase();
+      if (sec.isCrow) {
+        tg.font = '700 23px "Instrument Sans", "Helvetica Neue", Arial, sans-serif';
+        drawSpacedText(tg, label, px, py, 4.2);
+      } else {
+        tg.font = '700 29px "Instrument Sans", "Helvetica Neue", Arial, sans-serif';
+        drawSpacedText(tg, label, px, py, 4.8);
+      }
+    }
+    const textTex = new THREE.CanvasTexture(textCanvas);
+    textTex.flipY = true;
+    textTex.anisotropy = 8;
+    textTex.minFilter = THREE.LinearMipmapLinearFilter;
+    textTex.magFilter = THREE.LinearFilter;
+
     // Deterministic gentle beach slope + subtle wind-sculpted ripples
     function initBaseBeach() {
       for (let iz = 0; iz < GRID; iz++) {
@@ -455,9 +502,11 @@ export function mountSandScene(
     const sandMat = new THREE.ShaderMaterial({
       uniforms: {
         uHeightTex:  { value: heightTex },
+        uTextTex:    { value: textTex },
         uMaxH:       { value: MAX_H },
         uWorldSize:  { value: WORLD_SIZE },
         uTexel:      { value: 1.0 / GRID },
+        uTextTexel:  { value: 1.0 / TEXT_RES },
         uTime:       { value: 0.0 },
         uMoon:       { value: 0.0 },
         uTideOffset: { value: 0.0 },
@@ -486,9 +535,11 @@ export function mountSandScene(
       `,
       fragmentShader: `
         uniform sampler2D uHeightTex;
+        uniform sampler2D uTextTex;
         uniform float uMaxH;
         uniform float uWorldSize;
         uniform float uTexel;
+        uniform float uTextTexel;
         uniform float uTime;
         uniform float uMoon;
         uniform float uTideOffset;
@@ -556,6 +607,18 @@ export function mountSandScene(
           float avgH = (hL + hR + hBack + hFront) * 0.25;
           float ao = clamp(1.0 - (avgH - hC) * 4.2, 0.52, 1.08);
 
+          // High-res 1024x1024 physically carved-in-sand lettering (fades smoothly under rising castles)
+          float castleFade = smoothstep(0.95, 0.58, hC);
+          float tStep = uTextTexel * 1.45;
+          float tC = texture2D(uTextTex, vUv).r * castleFade;
+          float tL = texture2D(uTextTex, vUv - vec2(tStep, 0.0)).r * castleFade;
+          float tR = texture2D(uTextTex, vUv + vec2(tStep, 0.0)).r * castleFade;
+          float tB = texture2D(uTextTex, vUv + vec2(0.0, tStep)).r * castleFade;
+          float tF = texture2D(uTextTex, vUv - vec2(0.0, tStep)).r * castleFade;
+          // Recessed groove normal: slope inward toward deeper carved strokes
+          N = normalize(N + vec3((tR - tL) * 1.65, 0.0, (tF - tB) * 1.65));
+          ao *= (1.0 - tC * 0.42);
+
           // Multi-scale granular sand micro-bump & wind-ripple normals (3D-aware so steep castle walls stay gritty!)
           vec2 grainUV = vWorldPos.xz + vec2(vWorldPos.y * 0.92, -vWorldPos.y * 0.78);
           vec2 gp1 = grainUV * 28.0;
@@ -609,8 +672,9 @@ export function mountSandScene(
 
           // Freshly carved or collapsing sand shows slightly deeper, damp upturned grains
           albedo = mix(albedo, cDark, disturbed * 0.40);
-          // Subtle shadow accent inside physically etched sand grooves
-          albedo = mix(albedo, cDark * 0.78, etched * 0.26);
+          // Crisp carved-in-sand letter trough shading (high-contrast graphite shadow in Paper & Ink, pale lunar groove in Night Ink)
+          vec3 carvedTint = mix(cDark * 0.28, vec3(0.76, 0.76, 0.78), uMoon);
+          albedo = mix(albedo, carvedTint, tC * mix(0.78, 0.48, uMoon));
 
           // Calm coastal shoreline, gentle glassy swells & rising high-tide surge
           float coastCurve = -12.8 + sin(vWorldPos.x * 0.08 + 0.5) * 0.75 + cos(vWorldPos.x * 0.04 - 0.3) * 0.45;
