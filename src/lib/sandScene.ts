@@ -1358,15 +1358,13 @@ export function mountSandScene(
 
     spawnCastleSigns(sec);
 
-    if (!isMobile) {
-      const camDest = new THREE.Vector3(
-        sec.pos.x + 1.0,
-        7.5,
-        sec.pos.z + 8.4
-      );
-      const lookDest = new THREE.Vector3(sec.pos.x + 0.55, 1.45, sec.pos.z);
-      flyTo(camDest, lookDest);
-    }
+    const camDest = isMobile
+      ? new THREE.Vector3(sec.pos.x, 17.5, sec.pos.z + 16.5)
+      : new THREE.Vector3(sec.pos.x + 1.0, 7.5, sec.pos.z + 8.4);
+    const lookDest = isMobile
+      ? new THREE.Vector3(sec.pos.x, 1.1, sec.pos.z)
+      : new THREE.Vector3(sec.pos.x + 0.55, 1.45, sec.pos.z);
+    flyTo(camDest, lookDest);
 
     spawnSandGrains(sec.pos.x, 0.4, sec.pos.z, 90, 2.2);
   }
