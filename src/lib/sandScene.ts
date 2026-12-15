@@ -606,17 +606,21 @@ export function mountSandScene(
           float avgH = (hL + hR + hBack + hFront) * 0.25;
           float ao = clamp(1.0 - (avgH - hC) * 4.2, 0.52, 1.08);
 
-          // High-res 1024x1024 finger-traced sand lettering (same sand color, lit purely by groove normals)
+          // High-res 1024x1024 finger-traced sand lettering (matte granular sand, zero plastic shine)
           float castleFade = smoothstep(0.95, 0.58, hC);
-          float tStep = uTextTexel * 2.2;
-          float tC = texture2D(uTextTex, vUv).r * castleFade;
-          float tL = texture2D(uTextTex, vUv - vec2(tStep, 0.0)).r * castleFade;
-          float tR = texture2D(uTextTex, vUv + vec2(tStep, 0.0)).r * castleFade;
-          float tB = texture2D(uTextTex, vUv + vec2(0.0, tStep)).r * castleFade;
-          float tF = texture2D(uTextTex, vUv - vec2(0.0, tStep)).r * castleFade;
-          // Soft rounded furrow normal: looks like a finger traced through the sand
-          N = normalize(N + vec3((tR - tL) * 1.45, 0.0, (tF - tB) * 1.45));
-          ao *= (1.0 - tC * 0.16);
+          float gJitA = hash12(floor(vWorldPos.xz * 42.0)) - 0.5;
+          float gJitB = hash12(floor(vWorldPos.xz * 42.0) + 19.7) - 0.5;
+          vec2 textUv = vUv + vec2(gJitA, gJitB) * uTextTexel * 2.6;
+          float tStep = uTextTexel * 2.6;
+          float tC = texture2D(uTextTex, textUv).r * castleFade;
+          float tL = texture2D(uTextTex, textUv - vec2(tStep, 0.0)).r * castleFade;
+          float tR = texture2D(uTextTex, textUv + vec2(tStep, 0.0)).r * castleFade;
+          float tB = texture2D(uTextTex, textUv + vec2(0.0, tStep)).r * castleFade;
+          float tF = texture2D(uTextTex, textUv - vec2(0.0, tStep)).r * castleFade;
+          float tEdge = clamp(tC + (abs(tR - tL) + abs(tF - tB)) * 2.0, 0.0, 1.0);
+          // Subtle matte furrow normal (soft sand trough, never glossy embossed metal)
+          N = normalize(N + vec3((tR - tL) * 0.68, 0.0, (tF - tB) * 0.68));
+          ao *= (1.0 - tC * 0.24);
 
           // Multi-scale granular sand micro-bump & wind-ripple normals (3D-aware so steep castle walls stay gritty!)
           vec2 grainUV = vWorldPos.xz + vec2(vWorldPos.y * 0.92, -vWorldPos.y * 0.78);
@@ -700,7 +704,9 @@ export function mountSandScene(
           vec3 col = albedo * (ambCol * ao + sunCol * ndotl * shadow * 0.95);
 
           // Broad velvety sand sheen + subtle wet-sand sky reflection + quartz micro-facet glints
-          float sheen = pow(max(dot(N, H), 0.0), 14.0) * (0.06 + wetBand * 0.24) * shadow;
+          // Suppress specular sheen along traced letter furrows so they stay 100% matte dry sand
+          float matteLetter = 1.0 - smoothstep(0.04, 0.35, tEdge);
+          float sheen = pow(max(dot(N, H), 0.0), 14.0) * (0.05 + wetBand * 0.24) * shadow * matteLetter;
           float wetFresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2) * wetBand;
           vec3 skyRefl = mix(vec3(0.90, 0.90, 0.89), vec3(0.22, 0.22, 0.24), uMoon);
           col = mix(col, skyRefl, wetFresnel * 0.24);
