@@ -56,7 +56,7 @@ export function mountSandScene(
       isMobile ? 50 : 38,
       window.innerWidth / window.innerHeight,
       0.1,
-      160
+      300
     );
     const HOME_CAM = isPortrait
       ? new THREE.Vector3(0.0, 29.5, 22.8)
@@ -66,8 +66,8 @@ export function mountSandScene(
       : new THREE.Vector3(0.0, 0.2, 0.0);
     camera.position.copy(HOME_CAM);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.35 : 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     host.appendChild(renderer.domElement);
 
@@ -112,21 +112,121 @@ export function mountSandScene(
         float hash3(vec3 p) {
           return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
         }
+        float hash21(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.x + p3.y) * p3.z);
+        }
+        float sNoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+            mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+        float sFbm(vec2 p) {
+          float v = 0.0;
+          float a = 0.52;
+          mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+          for (int i = 0; i < 4; i++) {
+            v += a * sNoise(p);
+            p = rot * p * 2.12 + vec2(13.7, 29.3);
+            a *= 0.48;
+          }
+          return v;
+        }
         void main() {
           float h = clamp(vDir.y, 0.0, 1.0);
-          // Paper & Ink: bright warm paper-white overcast sky
-          vec3 duskHor = vec3(0.955, 0.955, 0.945);
-          vec3 duskMid = vec3(0.92, 0.92, 0.91);
-          vec3 duskTop = vec3(0.85, 0.855, 0.855);
-          vec3 dusk = mix(mix(duskHor, duskMid, smoothstep(0.0, 0.30, h)), duskTop, smoothstep(0.24, 0.85, h));
+          // Paper & Ink: dry, toothy warm paper-gray sky matching the granular sand
+          vec3 duskHor = vec3(0.93, 0.93, 0.922);
+          vec3 duskMid = vec3(0.865, 0.868, 0.865);
+          vec3 duskTop = vec3(0.76, 0.765, 0.77);
+          vec3 dusk = mix(mix(duskHor, duskMid, smoothstep(0.0, 0.24, h)), duskTop, smoothstep(0.18, 0.75, h));
 
-          // Night Ink: moody charcoal-obsidian monochrome sky
-          vec3 moonHor = vec3(0.22, 0.22, 0.23);
-          vec3 moonMid = vec3(0.11, 0.11, 0.12);
-          vec3 moonTop = vec3(0.045, 0.045, 0.05);
-          vec3 moon = mix(mix(moonHor, moonMid, smoothstep(0.0, 0.3, h)), moonTop, smoothstep(0.25, 0.85, h));
+          // Night Ink: deep charcoal-obsidian monochrome sky
+          vec3 moonHor = vec3(0.19, 0.192, 0.205);
+          vec3 moonMid = vec3(0.09, 0.092, 0.102);
+          vec3 moonTop = vec3(0.038, 0.04, 0.046);
+          vec3 moon = mix(mix(moonHor, moonMid, smoothstep(0.0, 0.26, h)), moonTop, smoothstep(0.20, 0.78, h));
 
           vec3 col = mix(dusk, moon, uMoon);
+
+          // Fine dry-brush charcoal wisps + crisp silver mica glitter (textured like paper & sand, zero creamy bands)
+          if (h > 0.005) {
+            // Horizontally swept coastal cirrus coordinates
+            vec2 sp = vec2(vDir.x * 2.4 + vDir.z * 0.85, h * 9.5);
+            float tFlow = uTime * 0.085;
+
+            // Lively multi-speed wind-shear warp so charcoal wisps visibly drift & curl across the sky
+            vec2 shear = vec2(
+              sFbm(sp * 0.85 + vec2(tFlow * 1.05, -tFlow * 0.35)),
+              sFbm(sp * 0.85 + vec2(4.7, 2.3) + vec2(-tFlow * 0.65, tFlow * 0.48))
+            );
+            vec2 wp = sp + (shear - 0.5) * vec2(2.3, 0.95);
+
+            // Multi-scale fibrous cirrus streaks drifting at parallax wind speeds
+            float cloudA = sFbm(vec2(wp.x * 1.15 + tFlow * 1.25, wp.y * 2.3 + sin(tFlow * 0.6) * 0.18));
+            float cloudB = sFbm(vec2(wp.x * 2.5 - tFlow * 0.95, wp.y * 5.0 + tFlow * 0.25) + 7.1);
+            float fiber  = sFbm(vec2(wp.x * 5.6 + tFlow * 1.85, wp.y * 11.2 - tFlow * 0.30) + 19.4);
+
+            // Paper & charcoal mineral grain so the sky shares the sand's dry tactile grit
+            float paperGrit = hash21(floor(vec2(vDir.x * 240.0 + vDir.z * 90.0, h * 460.0)));
+            float fineGrit  = hash21(floor(vec2(vDir.x * 480.0 + vDir.z * 160.0, h * 920.0)));
+            float dryTooth  = (paperGrit * 0.6 + fineGrit * 0.4 - 0.5);
+
+            float skyMask = smoothstep(0.01, 0.07, h);
+            float wispRaw = (cloudA * 0.52 + cloudB * 0.32 + fiber * 0.16) + dryTooth * 0.12;
+            float wispSoft = smoothstep(0.40, 0.70, wispRaw) * skyMask;
+            float wispCore = smoothstep(0.54, 0.80, wispRaw * 0.80 + fiber * 0.26) * skyMask;
+
+            // Subtle dry paper grain across the whole sky
+            col += dryTooth * mix(0.032, 0.018, uMoon) * skyMask;
+
+            // Paper & Ink: rich dry graphite/charcoal wisps; Night Ink: subtle smoky obsidian wisps
+            vec3 dayWispSoft = vec3(0.64, 0.645, 0.655);
+            vec3 dayWispCore = vec3(0.36, 0.368, 0.382);
+            vec3 nightWispSoft = vec3(0.11, 0.115, 0.128);
+            vec3 nightWispCore = vec3(0.165, 0.172, 0.19);
+
+            col = mix(col, mix(dayWispSoft, nightWispSoft, uMoon), wispSoft * mix(0.68, 0.32, uMoon));
+            col = mix(col, mix(dayWispCore, nightWispCore, uMoon), wispCore * mix(0.54, 0.22, uMoon));
+
+            float nightGlintScale = mix(1.0, 0.30, uMoon);
+            vec3 glintTint = mix(vec3(1.0, 1.0, 1.0), vec3(0.74, 0.77, 0.84), uMoon);
+
+            // Layer 1: crisp 4-point silver glitter sparks riding along the drifting charcoal wisps
+            vec2 gCoord1 = (wp + vec2(tFlow * 0.45, 0.0)) * vec2(13.0, 20.0);
+            vec2 gCell1 = floor(gCoord1);
+            vec2 gFrac1 = fract(gCoord1) - 0.5;
+            float gRnd1 = hash21(gCell1);
+            if (gRnd1 > 0.68) {
+              vec2 gOff1 = (vec2(hash21(gCell1 + 3.1), hash21(gCell1 + 7.4)) - 0.5) * 0.52;
+              vec2 d1 = gFrac1 - gOff1;
+              float dist1 = length(d1);
+              float tw1 = pow(0.5 + 0.5 * sin(uTime * (2.6 + gRnd1 * 4.0) + gRnd1 * 62.8), 1.6);
+              float core1 = smoothstep(0.17, 0.02, dist1);
+              float cross1 = smoothstep(0.045, 0.008, abs(d1.x)) * smoothstep(0.28, 0.02, abs(d1.y))
+                           + smoothstep(0.045, 0.008, abs(d1.y)) * smoothstep(0.28, 0.02, abs(d1.x));
+              float glint1 = max(core1, cross1 * 0.78) * tw1 * (0.28 + 0.72 * wispSoft) * skyMask * nightGlintScale;
+              col = mix(col, glintTint, clamp(glint1 * 0.96, 0.0, 0.98));
+            }
+
+            // Layer 2: fine shimmering silver mica dust across the wisps
+            vec2 gCoord2 = (wp - vec2(tFlow * 0.30, 0.0)) * vec2(26.0, 40.0);
+            vec2 gCell2 = floor(gCoord2);
+            vec2 gFrac2 = fract(gCoord2) - 0.5;
+            float gRnd2 = hash21(gCell2 + 41.3);
+            if (gRnd2 > 0.64) {
+              vec2 gOff2 = (vec2(hash21(gCell2 + 9.2), hash21(gCell2 + 15.7)) - 0.5) * 0.55;
+              float dist2 = length(gFrac2 - gOff2);
+              float tw2 = pow(0.5 + 0.5 * sin(uTime * (3.4 + gRnd2 * 4.8) + gRnd2 * 91.2), 1.9);
+              float glint2 = smoothstep(0.20, 0.025, dist2) * tw2 * (0.22 + 0.78 * wispSoft) * skyMask * nightGlintScale;
+              col = mix(col, glintTint, clamp(glint2 * 0.88, 0.0, 0.94));
+            }
+          }
 
           // Delicate twinkling silver stars in Night Ink mode
           if (uMoon > 0.05 && vDir.y > 0.02) {
@@ -147,7 +247,7 @@ export function mountSandScene(
         }
       `
     });
-    scene.add(new THREE.Mesh(new THREE.SphereGeometry(85, 32, 20), skyMat));
+    scene.add(new THREE.Mesh(new THREE.SphereGeometry(240, 32, 20), skyMat));
 
     // ---- 2. Live 256x256 Granular Sand Heightfield Engine ----
     const GRID = 256;
@@ -495,8 +595,13 @@ export function mountSandScene(
     uploadHeightTexture();
 
     // ---- 3. Granular Sand Mesh + Custom Ray-Marched Shadow & Quartz Sparkle Shader ----
-    const sandGeo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, 224, 224);
+    const sandSegs = isMobile ? 128 : 224;
+    const sandGeo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, sandSegs, sandSegs);
     sandGeo.rotateX(-Math.PI / 2);
+
+    const waterOctaves = isMobile ? 2 : 3;
+    const shadowSteps = isMobile ? 8 : 14;
+    const shadowStepDist = isMobile ? 0.38 : 0.24;
 
     const sandMat = new THREE.ShaderMaterial({
       uniforms: {
@@ -580,7 +685,7 @@ export function mountSandScene(
           float v = 0.0;
           float a = 0.5;
           mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
-          for (int i = 0; i < 4; i++) {
+          for (int i = 0; i < ${waterOctaves}; i++) {
             v += a * valueNoise(p);
             p = rot * p * 2.03 + vec2(17.1, 31.7);
             a *= 0.5;
@@ -636,14 +741,14 @@ export function mountSandScene(
           ) * (1.0 + tEdge * 0.85);
           vec3 Ng = normalize(N + grainPerturb);
 
-          // Soft heightfield ray-marched self-shadowing (14 steps toward golden-hour sun)
+          // Soft heightfield ray-marched self-shadowing
           vec3 L = normalize(uLightDir);
           float shadow = 1.0;
-          vec2 stepUv = vec2(L.x, -L.z) / uWorldSize * 0.24;
-          float stepH = L.y * 0.24;
+          vec2 stepUv = vec2(L.x, -L.z) / uWorldSize * ${shadowStepDist.toFixed(2)};
+          float stepH = L.y * ${shadowStepDist.toFixed(2)};
           vec2 curUv = vUv;
           float rayH = hC + 0.025;
-          for (int i = 1; i <= 14; i++) {
+          for (int i = 1; i <= ${shadowSteps}; i++) {
             curUv += stepUv;
             rayH += stepH;
             if (curUv.x < 0.0 || curUv.x > 1.0 || curUv.y < 0.0 || curUv.y > 1.0) break;
@@ -676,8 +781,9 @@ export function mountSandScene(
           // Freshly carved or collapsing sand shows slightly deeper, damp upturned grains
           albedo = mix(albedo, cDark, disturbed * 0.40);
 
-          // Calm coastal shoreline, gentle glassy swells & rising high-tide surge
-          float coastCurve = -12.8 + sin(vWorldPos.x * 0.08 + 0.5) * 0.75 + cos(vWorldPos.x * 0.04 - 0.3) * 0.45;
+          // Calm coastal shoreline, gentle glassy swells & rising high-tide surge (wide ink bay)
+          float coastFlank = smoothstep(5.5, 20.0, abs(vWorldPos.x)) * 4.2;
+          float coastCurve = -10.4 + coastFlank + sin(vWorldPos.x * 0.075 + 0.5) * 0.85 + cos(vWorldPos.x * 0.038 - 0.3) * 0.45;
           float swashPhase = uTime * 0.45 + vWorldPos.x * 0.07;
           float swashCycle = pow(0.5 + 0.5 * sin(swashPhase), 1.5) * 1.15 + sin(uTime * 0.22 - vWorldPos.x * 0.05) * 0.28;
           float shoreWave = coastCurve + swashCycle + uTideOffset;
@@ -735,18 +841,18 @@ export function mountSandScene(
             vec3 crestTint = mix(vec3(0.22, 0.22, 0.23), vec3(0.16, 0.16, 0.18), uMoon);
             waterCol = mix(waterCol, crestTint, smoothstep(0.46, 0.78, organicSwell) * 0.24 * smoothstep(0.3, 2.5, seaDist));
 
-            // Organic surface normal from multi-angle fBm gradients + fine capillary shimmer
-            float eps = 0.22;
-            float sX = fbmWater(vec2((wp.x + eps) * 0.35 + uTime * 0.06, wp.y * 0.45 + uTime * 0.16))
-                     - fbmWater(vec2((wp.x - eps) * 0.35 + uTime * 0.06, wp.y * 0.45 + uTime * 0.16));
-            float sZ = fbmWater(vec2(wp.x * 0.35 + uTime * 0.06, (wp.y + eps) * 0.45 + uTime * 0.16))
-                     - fbmWater(vec2(wp.x * 0.35 + uTime * 0.06, (wp.y - eps) * 0.45 + uTime * 0.16));
+            // Organic surface normal from 3-tap forward fBm gradient + fine capillary shimmer
+            float eps = 0.26;
+            vec2 wGradP = vec2(wp.x * 0.35 + uTime * 0.06, wp.y * 0.45 + uTime * 0.16);
+            float s0 = fbmWater(wGradP);
+            float sX = fbmWater(wGradP + vec2(eps * 0.35, 0.0)) - s0;
+            float sZ = fbmWater(wGradP + vec2(0.0, eps * 0.45)) - s0;
             float fine1 = valueNoise(wp * 2.8 + vec2(uTime * 0.18, uTime * 0.34));
             float fine2 = valueNoise(wp * 5.6 - vec2(uTime * 0.22, -uTime * 0.26));
             vec3 Nw = normalize(vec3(
-              sX * 0.48 + (fine1 - 0.5) * 0.10,
+              sX * 0.92 + (fine1 - 0.5) * 0.10,
               1.0,
-              sZ * 0.48 + (fine2 - 0.5) * 0.10
+              sZ * 0.92 + (fine2 - 0.5) * 0.10
             ));
             float wFresnel = pow(1.0 - max(dot(Nw, V), 0.0), 3.4);
             float wSpec = pow(max(dot(Nw, H), 0.0), 54.0);
@@ -778,7 +884,7 @@ export function mountSandScene(
     scene.add(sandMesh);
 
     // Infinite surrounding granular sand beach so there are NEVER hard edges on any monitor or zoom!
-    const outerSandGeo = new THREE.PlaneGeometry(240, 240, 1, 1);
+    const outerSandGeo = new THREE.PlaneGeometry(420, 420, 1, 1);
     outerSandGeo.rotateX(-Math.PI / 2);
     const outerSandMat = new THREE.ShaderMaterial({
       uniforms: {
@@ -828,7 +934,7 @@ export function mountSandScene(
           float v = 0.0;
           float a = 0.5;
           mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
-          for (int i = 0; i < 4; i++) {
+          for (int i = 0; i < ${waterOctaves}; i++) {
             v += a * valueNoise(p);
             p = rot * p * 2.03 + vec2(17.1, 31.7);
             a *= 0.5;
@@ -860,7 +966,8 @@ export function mountSandScene(
           if (g2 < 0.09) albedo *= 0.78;
           if (g2 > 0.93) albedo *= 1.10;
 
-          float coastCurve = -12.8 + sin(vWorldPos.x * 0.08 + 0.5) * 0.75 + cos(vWorldPos.x * 0.04 - 0.3) * 0.45;
+          float coastFlank = smoothstep(5.5, 20.0, abs(vWorldPos.x)) * 4.2;
+          float coastCurve = -10.4 + coastFlank + sin(vWorldPos.x * 0.075 + 0.5) * 0.85 + cos(vWorldPos.x * 0.038 - 0.3) * 0.45;
           float swashPhase = uTime * 0.45 + vWorldPos.x * 0.07;
           float swashCycle = pow(0.5 + 0.5 * sin(swashPhase), 1.5) * 1.15 + sin(uTime * 0.22 - vWorldPos.x * 0.05) * 0.28;
           float shoreWave = coastCurve + swashCycle + uTideOffset;
@@ -902,17 +1009,17 @@ export function mountSandScene(
             vec3 crestTint = mix(vec3(0.22, 0.22, 0.23), vec3(0.16, 0.16, 0.18), uMoon);
             waterCol = mix(waterCol, crestTint, smoothstep(0.46, 0.78, organicSwell) * 0.24 * smoothstep(0.3, 2.5, seaDist));
 
-            float eps = 0.22;
-            float sX = fbmWater(vec2((wp.x + eps) * 0.35 + uTime * 0.06, wp.y * 0.45 + uTime * 0.16))
-                     - fbmWater(vec2((wp.x - eps) * 0.35 + uTime * 0.06, wp.y * 0.45 + uTime * 0.16));
-            float sZ = fbmWater(vec2(wp.x * 0.35 + uTime * 0.06, (wp.y + eps) * 0.45 + uTime * 0.16))
-                     - fbmWater(vec2(wp.x * 0.35 + uTime * 0.06, (wp.y - eps) * 0.45 + uTime * 0.16));
+            float eps = 0.26;
+            vec2 wGradP = vec2(wp.x * 0.35 + uTime * 0.06, wp.y * 0.45 + uTime * 0.16);
+            float s0 = fbmWater(wGradP);
+            float sX = fbmWater(wGradP + vec2(eps * 0.35, 0.0)) - s0;
+            float sZ = fbmWater(wGradP + vec2(0.0, eps * 0.45)) - s0;
             float fine1 = valueNoise(wp * 2.8 + vec2(uTime * 0.18, uTime * 0.34));
             float fine2 = valueNoise(wp * 5.6 - vec2(uTime * 0.22, -uTime * 0.26));
             vec3 Nw = normalize(vec3(
-              sX * 0.48 + (fine1 - 0.5) * 0.10,
+              sX * 0.92 + (fine1 - 0.5) * 0.10,
               1.0,
-              sZ * 0.48 + (fine2 - 0.5) * 0.10
+              sZ * 0.92 + (fine2 - 0.5) * 0.10
             ));
             float wFresnel = pow(1.0 - max(dot(Nw, V), 0.0), 3.4);
             float wSpec = pow(max(dot(Nw, H), 0.0), 54.0);
@@ -931,7 +1038,10 @@ export function mountSandScene(
 
           float dist = length(vWorldPos.xz);
           vec3 fogCol = mix(vec3(0.95, 0.95, 0.94), vec3(0.20, 0.20, 0.21), uMoon);
-          col = mix(col, fogCol, smoothstep(42.0, 95.0, dist));
+          // Let the black-ink ocean stretch deep toward the horizon before misting into the sky
+          float fogStart = mix(55.0, 135.0, seaWater);
+          float fogEnd   = mix(125.0, 215.0, seaWater);
+          col = mix(col, fogCol, smoothstep(fogStart, fogEnd, dist));
           gl_FragColor = vec4(col, 1.0);
         }
       `
@@ -1248,13 +1358,15 @@ export function mountSandScene(
 
     spawnCastleSigns(sec);
 
-    const camDest = new THREE.Vector3(
-      sec.pos.x + (isMobile ? 0.0 : 1.0),
-      isMobile ? 8.8 : 7.5,
-      sec.pos.z + (isMobile ? 9.4 : 8.4)
-    );
-    const lookDest = new THREE.Vector3(sec.pos.x + (isMobile ? 0.0 : 0.55), 1.45, sec.pos.z);
-    flyTo(camDest, lookDest);
+    if (!isMobile) {
+      const camDest = new THREE.Vector3(
+        sec.pos.x + 1.0,
+        7.5,
+        sec.pos.z + 8.4
+      );
+      const lookDest = new THREE.Vector3(sec.pos.x + 0.55, 1.45, sec.pos.z);
+      flyTo(camDest, lookDest);
+    }
 
     spawnSandGrains(sec.pos.x, 0.4, sec.pos.z, 90, 2.2);
   }

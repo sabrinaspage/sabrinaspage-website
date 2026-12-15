@@ -344,7 +344,7 @@ export const SECTIONS: PortfolioSection[] = [
     color: '#f4b056',
     isCrow: true,
     pos: { x: 5.4, z: -6.6 },
-    mobilePos: { x: 1.9, z: -7.8 },
+    mobilePos: { x: 1.9, z: -7.0 },
     children: [
       {
         id: 'crowhome',
