@@ -114,21 +114,21 @@ export function mountSandScene(
         }
         void main() {
           float h = clamp(vDir.y, 0.0, 1.0);
-          // Warm golden-peach dusk fading into dusty plum zenith
-          vec3 duskHor = vec3(0.84, 0.58, 0.47);
-          vec3 duskMid = vec3(0.46, 0.34, 0.43);
-          vec3 duskTop = vec3(0.18, 0.16, 0.27);
-          vec3 dusk = mix(mix(duskHor, duskMid, smoothstep(0.0, 0.28, h)), duskTop, smoothstep(0.22, 0.85, h));
+          // Paper & Ink: bright warm paper-white overcast sky
+          vec3 duskHor = vec3(0.955, 0.955, 0.945);
+          vec3 duskMid = vec3(0.92, 0.92, 0.91);
+          vec3 duskTop = vec3(0.85, 0.855, 0.855);
+          vec3 dusk = mix(mix(duskHor, duskMid, smoothstep(0.0, 0.30, h)), duskTop, smoothstep(0.24, 0.85, h));
 
-          // Cool moonlit silver-indigo beach night
-          vec3 moonHor = vec3(0.22, 0.24, 0.38);
-          vec3 moonMid = vec3(0.11, 0.12, 0.22);
-          vec3 moonTop = vec3(0.05, 0.06, 0.13);
+          // Night Ink: moody charcoal-obsidian monochrome sky
+          vec3 moonHor = vec3(0.22, 0.22, 0.23);
+          vec3 moonMid = vec3(0.11, 0.11, 0.12);
+          vec3 moonTop = vec3(0.045, 0.045, 0.05);
           vec3 moon = mix(mix(moonHor, moonMid, smoothstep(0.0, 0.3, h)), moonTop, smoothstep(0.25, 0.85, h));
 
           vec3 col = mix(dusk, moon, uMoon);
 
-          // Delicate twinkling stars appearing in the moonlit night sky
+          // Delicate twinkling silver stars in Night Ink mode
           if (uMoon > 0.05 && vDir.y > 0.02) {
             vec3 g = floor(vDir * 110.0);
             vec3 f = fract(vDir * 110.0) - 0.5;
@@ -138,7 +138,7 @@ export function mountSandScene(
               float d = length(f - off);
               float tw = 0.55 + 0.45 * sin(uTime * (1.8 + r * 2.8) + r * 50.0);
               float star = smoothstep(0.14, 0.02, d) * tw;
-              vec3 sc = mix(vec3(0.92, 0.94, 1.0), vec3(1.0, 0.90, 0.82), fract(r * 17.3));
+              vec3 sc = vec3(0.94, 0.94, 0.95);
               col += sc * star * smoothstep(0.02, 0.14, vDir.y) * uMoon * 0.9;
             }
           }
@@ -184,26 +184,8 @@ export function mountSandScene(
       };
     }
 
-    // Deterministic gentle beach slope + subtle wind-sculpted ripples + real sand-etched text grooves
+    // Deterministic gentle beach slope + subtle wind-sculpted ripples
     function initBaseBeach() {
-      // Rasterize the section words onto an offscreen canvas to physically etch them into the sand heightfield!
-      const c = document.createElement('canvas');
-      c.width = GRID; c.height = GRID;
-      const g = c.getContext('2d');
-      g.fillStyle = '#000';
-      g.fillRect(0, 0, GRID, GRID);
-      g.fillStyle = '#fff';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      for (const sec of SECTIONS) {
-        const pt = worldToGrid(sec.pos.x, sec.pos.z);
-        // Canvas Y=0 is top; flip to match grid iz (iz=0 is +Z front, iz=GRID-1 is -Z back)
-        const cy = (GRID - 1) - pt.gz;
-        g.font = sec.isCrow ? '700 6.5px Georgia, serif' : '700 8px Georgia, serif';
-        g.fillText(sec.label.toUpperCase(), pt.gx, cy);
-      }
-      const textImg = g.getImageData(0, 0, GRID, GRID).data;
-
       for (let iz = 0; iz < GRID; iz++) {
         for (let ix = 0; ix < GRID; ix++) {
           const { wx, wz } = gridToWorld(ix, iz);
@@ -211,17 +193,10 @@ export function mountSandScene(
           const swell = 0.11 * Math.sin(wx * 0.28 + 0.6) * Math.cos(wz * 0.24 - 0.3)
                       + 0.05 * Math.sin(wx * 0.62 - wz * 0.45);
           const windRipple = 0.016 * Math.sin(wz * 3.8 + Math.sin(wx * 0.7) * 1.4);
-          let h = 0.28 + slope + swell + windRipple;
-
-          // Sample etched letter groove from canvas
-          const cy = (GRID - 1) - iz;
-          const groove = textImg[(cy * GRID + ix) * 4] / 255.0;
-          if (groove > 0.05) {
-            h -= groove * 0.095;
-          }
+          const h = 0.28 + slope + swell + windRipple;
 
           baseHeight[idx(ix, iz)] = Math.max(0.05, h);
-          etchMask[idx(ix, iz)] = groove;
+          etchMask[idx(ix, iz)] = 0.0;
         }
       }
     }
@@ -415,10 +390,10 @@ export function mountSandScene(
     const grainVel = Array.from({ length: GRAIN_MAX }, () => ({ vx: 0, vy: 0, vz: 0, life: 99, maxLife: 1.0 }));
     let grainCursor = 0;
     const GRAIN_COLORS_DUSK = [
-      new THREE.Color('#f4d2ab'),
-      new THREE.Color('#e3b184'),
-      new THREE.Color('#ffdcb8'),
-      new THREE.Color('#c7926a'),
+      new THREE.Color('#e2e2de'),
+      new THREE.Color('#c4c4c0'),
+      new THREE.Color('#f2f2ee'),
+      new THREE.Color('#8e8e8a'),
     ];
     for (let i = 0; i < GRAIN_MAX; i++) {
       grainPos[i * 3 + 1] = -99;
@@ -613,13 +588,13 @@ export function mountSandScene(
             }
           }
 
-          // Mineral-rich granular sand base color (warm quartz, peach-ochre, tiny dark mica flecks)
-          vec3 duskDry   = vec3(0.84, 0.69, 0.54);
-          vec3 duskWarm  = vec3(0.75, 0.56, 0.43);
-          vec3 duskDark  = vec3(0.54, 0.39, 0.32);
-          vec3 moonDry   = vec3(0.42, 0.43, 0.54);
-          vec3 moonWarm  = vec3(0.32, 0.34, 0.46);
-          vec3 moonDark  = vec3(0.20, 0.22, 0.34);
+          // Monochrome ash-gray granular sand base color (paper-chalk highlights, graphite mica flecks)
+          vec3 duskDry   = vec3(0.84, 0.84, 0.83);
+          vec3 duskWarm  = vec3(0.73, 0.73, 0.72);
+          vec3 duskDark  = vec3(0.44, 0.44, 0.44);
+          vec3 moonDry   = vec3(0.39, 0.39, 0.40);
+          vec3 moonWarm  = vec3(0.29, 0.29, 0.30);
+          vec3 moonDark  = vec3(0.14, 0.14, 0.15);
 
           vec3 cDry  = mix(duskDry,  moonDry,  uMoon);
           vec3 cWarm = mix(duskWarm, moonWarm, uMoon);
@@ -628,12 +603,14 @@ export function mountSandScene(
           // Fine granular salt-and-pepper mineral variation per grain
           float speck = g1 * 0.55 + g2 * 0.45;
           vec3 albedo = mix(cWarm, cDry, smoothstep(0.2, 0.85, speck));
-          // Occasional tiny dark mica/shell grains
-          if (g2 < 0.09) albedo *= 0.80;
-          if (g2 > 0.93) albedo *= 1.12;
+          // Occasional tiny dark graphite / pale quartz grains
+          if (g2 < 0.09) albedo *= 0.78;
+          if (g2 > 0.93) albedo *= 1.10;
 
-          // Freshly carved or collapsing sand shows slightly deeper, damp-cool upturned grains
-          albedo = mix(albedo, cDark, disturbed * 0.36);
+          // Freshly carved or collapsing sand shows slightly deeper, damp upturned grains
+          albedo = mix(albedo, cDark, disturbed * 0.40);
+          // Subtle shadow accent inside physically etched sand grooves
+          albedo = mix(albedo, cDark * 0.78, etched * 0.26);
 
           // Calm coastal shoreline, gentle glassy swells & rising high-tide surge
           float coastCurve = -12.8 + sin(vWorldPos.x * 0.08 + 0.5) * 0.75 + cos(vWorldPos.x * 0.04 - 0.3) * 0.45;
@@ -646,33 +623,33 @@ export function mountSandScene(
           float seaDist = shoreWave - vWorldPos.z;
           float wetEdge = max(shoreWave + 1.1, coastCurve + uWetReach + 0.75);
           float wetBand = smoothstep(wetEdge + 1.6, wetEdge - 0.4, vWorldPos.z) * heightMask;
-          albedo = mix(albedo, cDark * 0.74, wetBand * 0.48);
+          albedo = mix(albedo, cDark * 0.68, wetBand * 0.52);
 
-          // Subtle tonal warmth on raised sandcastle walls
-          albedo = mix(albedo, cDry * 1.05, clamp((hC - 0.5) * 0.25, 0.0, 0.22));
+          // Crisp light lift on raised sandcastle walls so architectural forms read cleanly
+          albedo = mix(albedo, cDry * 1.06, clamp((hC - 0.5) * 0.28, 0.0, 0.24));
 
-          // Direct raking sunlight + warm/cool hemisphere fill
+          // Direct raking neutral daylight + overcast fill (monochrome)
           vec3 V = normalize(cameraPosition - vWorldPos);
           vec3 H = normalize(L + V);
           float ndotl = max(dot(Ng, L), 0.0);
-          vec3 sunCol = mix(vec3(1.18, 0.86, 0.64), vec3(0.76, 0.84, 1.12), uMoon);
-          vec3 ambCol = mix(vec3(0.40, 0.30, 0.38), vec3(0.16, 0.18, 0.30), uMoon);
+          vec3 sunCol = mix(vec3(1.06, 1.06, 1.05), vec3(0.84, 0.85, 0.88), uMoon);
+          vec3 ambCol = mix(vec3(0.45, 0.45, 0.45), vec3(0.19, 0.19, 0.20), uMoon);
 
           vec3 col = albedo * (ambCol * ao + sunCol * ndotl * shadow * 0.95);
 
           // Broad velvety sand sheen + subtle wet-sand sky reflection + quartz micro-facet glints
-          float sheen = pow(max(dot(N, H), 0.0), 14.0) * (0.07 + wetBand * 0.26) * shadow;
+          float sheen = pow(max(dot(N, H), 0.0), 14.0) * (0.06 + wetBand * 0.24) * shadow;
           float wetFresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2) * wetBand;
-          vec3 skyRefl = mix(vec3(0.74, 0.56, 0.52), vec3(0.18, 0.22, 0.36), uMoon);
+          vec3 skyRefl = mix(vec3(0.90, 0.90, 0.89), vec3(0.22, 0.22, 0.24), uMoon);
           col = mix(col, skyRefl, wetFresnel * 0.24);
 
           vec2 glintCell = floor(vWorldPos.xz * 48.0);
           vec2 rnd = hash22(glintCell);
           vec3 facetN = normalize(N + vec3((rnd.x - 0.5) * 0.72, 0.18, (rnd.y - 0.5) * 0.72));
           float sparkle = pow(max(dot(facetN, H), 0.0), 92.0) * step(0.92, hash12(glintCell + 9.1)) * shadow;
-          col += sunCol * (sheen + sparkle * (0.62 + (1.0 - uMoon) * 0.24) * (1.0 - smoothstep(0.0, 0.6, seaDist) * heightMask));
+          col += sunCol * (sheen + sparkle * (0.50 + (1.0 - uMoon) * 0.18) * (1.0 - smoothstep(0.0, 0.6, seaDist) * heightMask));
 
-          // Calm, organic dusk coastal ocean (multi-octave 2D fBm swells — zero repetitive stripes!)
+          // Stark glossy black-ink ocean (multi-octave 2D fBm swells — zero repetitive stripes!)
           float seaWater = smoothstep(-0.15, 0.95, seaDist) * heightMask;
           if (seaWater > 0.002) {
             vec2 wp = vWorldPos.xz;
@@ -681,16 +658,16 @@ export function mountSandScene(
             float swellB = fbmWater(vec2(wp.x * 0.27 - uTime * 0.05, wp.y * 0.18 + uTime * 0.09) + 11.3);
             float organicSwell = swellA * 0.62 + swellB * 0.38;
 
-            vec3 shallowCol = mix(vec3(0.36, 0.48, 0.53), vec3(0.11, 0.19, 0.29), uMoon);
-            vec3 midSeaCol  = mix(vec3(0.22, 0.35, 0.46), vec3(0.07, 0.13, 0.24), uMoon);
-            vec3 deepSeaCol = mix(vec3(0.15, 0.24, 0.36), vec3(0.04, 0.08, 0.17), uMoon);
+            vec3 shallowCol = mix(vec3(0.15, 0.15, 0.16), vec3(0.08, 0.08, 0.09), uMoon);
+            vec3 midSeaCol  = mix(vec3(0.06, 0.06, 0.07), vec3(0.035, 0.035, 0.04), uMoon);
+            vec3 deepSeaCol = mix(vec3(0.025, 0.025, 0.03), vec3(0.015, 0.015, 0.02), uMoon);
             float depthWarp = seaDist + (swellA - 0.5) * 2.6;
             vec3 waterCol = mix(shallowCol, midSeaCol, smoothstep(0.2, 4.5, depthWarp));
             waterCol = mix(waterCol, deepSeaCol, smoothstep(4.0, 14.0, depthWarp));
 
-            // Soft organic light-and-shadow modulation across open water
-            vec3 crestTint = mix(vec3(0.46, 0.53, 0.60), vec3(0.16, 0.23, 0.35), uMoon);
-            waterCol = mix(waterCol, crestTint, smoothstep(0.46, 0.78, organicSwell) * 0.26 * smoothstep(0.3, 2.5, seaDist));
+            // Subtle dark-silver light-and-shadow modulation across ink water
+            vec3 crestTint = mix(vec3(0.22, 0.22, 0.23), vec3(0.16, 0.16, 0.18), uMoon);
+            waterCol = mix(waterCol, crestTint, smoothstep(0.46, 0.78, organicSwell) * 0.24 * smoothstep(0.3, 2.5, seaDist));
 
             // Organic surface normal from multi-angle fBm gradients + fine capillary shimmer
             float eps = 0.22;
@@ -705,22 +682,22 @@ export function mountSandScene(
               1.0,
               sZ * 0.48 + (fine2 - 0.5) * 0.10
             ));
-            float wFresnel = pow(1.0 - max(dot(Nw, V), 0.0), 2.8);
-            float wSpec = pow(max(dot(Nw, H), 0.0), 46.0);
-            waterCol = mix(waterCol, skyRefl * 0.92, wFresnel * 0.48);
-            waterCol += sunCol * wSpec * mix(0.50, 0.42, uMoon);
+            float wFresnel = pow(1.0 - max(dot(Nw, V), 0.0), 3.4);
+            float wSpec = pow(max(dot(Nw, H), 0.0), 54.0);
+            waterCol = mix(waterCol, skyRefl * 0.42, wFresnel * 0.28);
+            waterCol += sunCol * wSpec * mix(0.44, 0.40, uMoon);
 
-            // Translucent shallow water sheet so wet sand & carved text show through gently
-            float waterAlpha = seaWater * mix(0.48, 0.92, smoothstep(0.1, 3.4, seaDist));
+            // Rich ink ocean opacity with soft translucent shoreline edge
+            float waterAlpha = seaWater * mix(0.68, 0.98, smoothstep(0.08, 2.8, seaDist));
             col = mix(col, waterCol, waterAlpha);
           }
 
-          // Whisper-soft lacy foam kissing only the shoreline edge
+          // Crisp bright-white lacy surf foam kissing the black-ink shoreline
           float edgeNoise = valueNoise(vWorldPos.xz * 3.4 + vec2(0.0, uTime * 0.24)) * 0.65
                           + valueNoise(vWorldPos.xz * 9.0 - vec2(uTime * 0.15, 0.0)) * 0.35;
-          float foamBand = smoothstep(0.34, 0.0, abs(seaDist - 0.04)) * smoothstep(0.34, 0.80, edgeNoise) * heightMask;
-          vec3 edgeFoamCol = mix(vec3(0.95, 0.88, 0.83), vec3(0.72, 0.79, 0.92), uMoon);
-          col = mix(col, edgeFoamCol, foamBand * 0.52);
+          float foamBand = smoothstep(0.40, 0.0, abs(seaDist - 0.04)) * smoothstep(0.30, 0.78, edgeNoise) * heightMask;
+          vec3 edgeFoamCol = mix(vec3(0.97, 0.97, 0.96), vec3(0.84, 0.84, 0.86), uMoon);
+          col = mix(col, edgeFoamCol, foamBand * 0.82);
 
           // Seamless feather at interactive heightfield boundary into infinite surrounding sand
           vec2 edgeDist = abs(vWorldPos.xz) / (uWorldSize * 0.5);
@@ -808,14 +785,14 @@ export function mountSandScene(
           vec3 V = normalize(cameraPosition - vWorldPos);
           vec3 H = normalize(L + V);
 
-          vec3 cDry  = mix(vec3(0.84, 0.69, 0.54), vec3(0.42, 0.43, 0.54), uMoon);
-          vec3 cWarm = mix(vec3(0.75, 0.56, 0.43), vec3(0.32, 0.34, 0.46), uMoon);
-          vec3 cDark = mix(vec3(0.54, 0.39, 0.32), vec3(0.20, 0.22, 0.34), uMoon);
+          vec3 cDry  = mix(vec3(0.84, 0.84, 0.83), vec3(0.39, 0.39, 0.40), uMoon);
+          vec3 cWarm = mix(vec3(0.73, 0.73, 0.72), vec3(0.29, 0.29, 0.30), uMoon);
+          vec3 cDark = mix(vec3(0.44, 0.44, 0.44), vec3(0.14, 0.14, 0.15), uMoon);
 
           float speck = g1 * 0.55 + g2 * 0.45;
           vec3 albedo = mix(cWarm, cDry, smoothstep(0.2, 0.85, speck));
-          if (g2 < 0.09) albedo *= 0.80;
-          if (g2 > 0.93) albedo *= 1.12;
+          if (g2 < 0.09) albedo *= 0.78;
+          if (g2 > 0.93) albedo *= 1.10;
 
           float coastCurve = -12.8 + sin(vWorldPos.x * 0.08 + 0.5) * 0.75 + cos(vWorldPos.x * 0.04 - 0.3) * 0.45;
           float swashPhase = uTime * 0.45 + vWorldPos.x * 0.07;
@@ -824,23 +801,23 @@ export function mountSandScene(
           float seaDist = shoreWave - vWorldPos.z;
           float wetEdge = max(shoreWave + 1.1, coastCurve + uWetReach + 0.75);
           float wetBand = smoothstep(wetEdge + 1.6, wetEdge - 0.4, vWorldPos.z);
-          albedo = mix(albedo, cDark * 0.74, wetBand * 0.48);
+          albedo = mix(albedo, cDark * 0.68, wetBand * 0.52);
 
-          vec3 sunCol = mix(vec3(1.18, 0.86, 0.64), vec3(0.76, 0.84, 1.12), uMoon);
-          vec3 ambCol = mix(vec3(0.40, 0.30, 0.38), vec3(0.16, 0.18, 0.30), uMoon);
+          vec3 sunCol = mix(vec3(1.06, 1.06, 1.05), vec3(0.84, 0.85, 0.88), uMoon);
+          vec3 ambCol = mix(vec3(0.45, 0.45, 0.45), vec3(0.19, 0.19, 0.20), uMoon);
           float ndotl = max(dot(Ng, L), 0.0);
           vec3 col = albedo * (ambCol + sunCol * ndotl * 0.95);
 
-          float sheen = pow(max(dot(N, H), 0.0), 14.0) * (0.07 + wetBand * 0.26);
+          float sheen = pow(max(dot(N, H), 0.0), 14.0) * (0.06 + wetBand * 0.24);
           float wetFresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2) * wetBand;
-          vec3 skyRefl = mix(vec3(0.74, 0.56, 0.52), vec3(0.18, 0.22, 0.36), uMoon);
+          vec3 skyRefl = mix(vec3(0.90, 0.90, 0.89), vec3(0.22, 0.22, 0.24), uMoon);
           col = mix(col, skyRefl, wetFresnel * 0.24);
 
           vec2 glintCell = floor(vWorldPos.xz * 48.0);
           vec2 rnd = hash22(glintCell);
           vec3 facetN = normalize(N + vec3((rnd.x - 0.5) * 0.72, 0.18, (rnd.y - 0.5) * 0.72));
           float sparkle = pow(max(dot(facetN, H), 0.0), 92.0) * step(0.92, hash12(glintCell + 9.1));
-          col += sunCol * (sheen + sparkle * (0.62 + (1.0 - uMoon) * 0.24) * (1.0 - smoothstep(0.0, 0.6, seaDist)));
+          col += sunCol * (sheen + sparkle * (0.50 + (1.0 - uMoon) * 0.18) * (1.0 - smoothstep(0.0, 0.6, seaDist)));
 
           float seaWater = smoothstep(-0.15, 0.95, seaDist);
           if (seaWater > 0.002) {
@@ -849,15 +826,15 @@ export function mountSandScene(
             float swellB = fbmWater(vec2(wp.x * 0.27 - uTime * 0.05, wp.y * 0.18 + uTime * 0.09) + 11.3);
             float organicSwell = swellA * 0.62 + swellB * 0.38;
 
-            vec3 shallowCol = mix(vec3(0.36, 0.48, 0.53), vec3(0.11, 0.19, 0.29), uMoon);
-            vec3 midSeaCol  = mix(vec3(0.22, 0.35, 0.46), vec3(0.07, 0.13, 0.24), uMoon);
-            vec3 deepSeaCol = mix(vec3(0.15, 0.24, 0.36), vec3(0.04, 0.08, 0.17), uMoon);
+            vec3 shallowCol = mix(vec3(0.15, 0.15, 0.16), vec3(0.08, 0.08, 0.09), uMoon);
+            vec3 midSeaCol  = mix(vec3(0.06, 0.06, 0.07), vec3(0.035, 0.035, 0.04), uMoon);
+            vec3 deepSeaCol = mix(vec3(0.025, 0.025, 0.03), vec3(0.015, 0.015, 0.02), uMoon);
             float depthWarp = seaDist + (swellA - 0.5) * 2.6;
             vec3 waterCol = mix(shallowCol, midSeaCol, smoothstep(0.2, 4.5, depthWarp));
             waterCol = mix(waterCol, deepSeaCol, smoothstep(4.0, 14.0, depthWarp));
 
-            vec3 crestTint = mix(vec3(0.46, 0.53, 0.60), vec3(0.16, 0.23, 0.35), uMoon);
-            waterCol = mix(waterCol, crestTint, smoothstep(0.46, 0.78, organicSwell) * 0.26 * smoothstep(0.3, 2.5, seaDist));
+            vec3 crestTint = mix(vec3(0.22, 0.22, 0.23), vec3(0.16, 0.16, 0.18), uMoon);
+            waterCol = mix(waterCol, crestTint, smoothstep(0.46, 0.78, organicSwell) * 0.24 * smoothstep(0.3, 2.5, seaDist));
 
             float eps = 0.22;
             float sX = fbmWater(vec2((wp.x + eps) * 0.35 + uTime * 0.06, wp.y * 0.45 + uTime * 0.16))
@@ -871,23 +848,23 @@ export function mountSandScene(
               1.0,
               sZ * 0.48 + (fine2 - 0.5) * 0.10
             ));
-            float wFresnel = pow(1.0 - max(dot(Nw, V), 0.0), 2.8);
-            float wSpec = pow(max(dot(Nw, H), 0.0), 46.0);
-            waterCol = mix(waterCol, skyRefl * 0.92, wFresnel * 0.48);
-            waterCol += sunCol * wSpec * mix(0.50, 0.42, uMoon);
+            float wFresnel = pow(1.0 - max(dot(Nw, V), 0.0), 3.4);
+            float wSpec = pow(max(dot(Nw, H), 0.0), 54.0);
+            waterCol = mix(waterCol, skyRefl * 0.42, wFresnel * 0.28);
+            waterCol += sunCol * wSpec * mix(0.44, 0.40, uMoon);
 
-            float waterAlpha = seaWater * mix(0.48, 0.92, smoothstep(0.1, 3.4, seaDist));
+            float waterAlpha = seaWater * mix(0.68, 0.98, smoothstep(0.08, 2.8, seaDist));
             col = mix(col, waterCol, waterAlpha);
           }
 
           float edgeNoise = valueNoise(vWorldPos.xz * 3.4 + vec2(0.0, uTime * 0.24)) * 0.65
                           + valueNoise(vWorldPos.xz * 9.0 - vec2(uTime * 0.15, 0.0)) * 0.35;
-          float foamBand = smoothstep(0.34, 0.0, abs(seaDist - 0.04)) * smoothstep(0.34, 0.80, edgeNoise);
-          vec3 edgeFoamCol = mix(vec3(0.95, 0.88, 0.83), vec3(0.72, 0.79, 0.92), uMoon);
-          col = mix(col, edgeFoamCol, foamBand * 0.52);
+          float foamBand = smoothstep(0.40, 0.0, abs(seaDist - 0.04)) * smoothstep(0.30, 0.78, edgeNoise);
+          vec3 edgeFoamCol = mix(vec3(0.97, 0.97, 0.96), vec3(0.84, 0.84, 0.86), uMoon);
+          col = mix(col, edgeFoamCol, foamBand * 0.82);
 
           float dist = length(vWorldPos.xz);
-          vec3 fogCol = mix(vec3(0.76, 0.53, 0.46), vec3(0.18, 0.20, 0.34), uMoon);
+          vec3 fogCol = mix(vec3(0.95, 0.95, 0.94), vec3(0.20, 0.20, 0.21), uMoon);
           col = mix(col, fogCol, smoothstep(42.0, 95.0, dist));
           gl_FragColor = vec4(col, 1.0);
         }
@@ -898,34 +875,32 @@ export function mountSandScene(
     outerSandMesh.renderOrder = 1;
     scene.add(outerSandMesh);
 
-    // ---- 3b. Weathered Wooden Beach Dune Fences + Subtle Swaying Beach Grass ----
-    const propSunLight = new THREE.DirectionalLight(0xffcfa2, 1.85);
+    // ---- 3b. Monochrome Weathered Driftwood Stakes & Signs ----
+    const propSunLight = new THREE.DirectionalLight(0xfafaf8, 1.80);
     propSunLight.position.set(-18, 10, -11);
     scene.add(propSunLight);
-    const propHemiLight = new THREE.HemisphereLight(0xd4a498, 0x3b2c2a, 0.85);
+    const propHemiLight = new THREE.HemisphereLight(0xe4e4e2, 0x363638, 0.88);
     scene.add(propHemiLight);
 
-    // Procedural sun-bleached driftwood grain texture (no flat plastic boxes!)
+    // Procedural bleached-silver monochrome driftwood grain texture
     function makeDriftwoodTex() {
       const c = document.createElement('canvas');
       c.width = 128; c.height = 256;
       const g = c.getContext('2d');
-      g.fillStyle = '#9a8472';
+      g.fillStyle = '#9a9a98';
       g.fillRect(0, 0, 128, 256);
       for (let x = 0; x < 128; x += 2) {
-        const shade = 128 + Math.round((Math.sin(x * 0.45) + Math.random() * 1.4 - 0.7) * 24);
-        g.fillStyle = `rgb(${shade + 12}, ${shade - 4}, ${shade - 18})`;
+        const shade = 136 + Math.round((Math.sin(x * 0.45) + Math.random() * 1.4 - 0.7) * 24);
+        g.fillStyle = `rgb(${shade}, ${shade}, ${shade})`;
         g.fillRect(x, 0, 2, 256);
       }
-      // Subtle weathered knots & horizontal salt weathering
       for (let i = 0; i < 18; i++) {
-        g.fillStyle = `rgba(54, 40, 32, ${(0.08 + Math.random() * 0.14).toFixed(2)})`;
+        g.fillStyle = `rgba(28, 28, 30, ${(0.08 + Math.random() * 0.14).toFixed(2)})`;
         g.fillRect(0, Math.random() * 256, 128, 1 + Math.random() * 3);
       }
-      // Slightly darker sand-damp base
       const grad = g.createLinearGradient(0, 170, 0, 256);
-      grad.addColorStop(0, 'rgba(56, 38, 28, 0)');
-      grad.addColorStop(1, 'rgba(48, 32, 24, 0.55)');
+      grad.addColorStop(0, 'rgba(24, 24, 26, 0)');
+      grad.addColorStop(1, 'rgba(24, 24, 26, 0.50)');
       g.fillStyle = grad;
       g.fillRect(0, 170, 128, 86);
       const tex = new THREE.CanvasTexture(c);
@@ -937,7 +912,7 @@ export function mountSandScene(
     const woodTex = makeDriftwoodTex();
     const postMat = new THREE.MeshStandardMaterial({
       map: woodTex,
-      color: new THREE.Color('#c8b6a6'),
+      color: new THREE.Color('#c8c8c6'),
       roughness: 0.96,
       metalness: 0.02
     });
@@ -959,8 +934,8 @@ export function mountSandScene(
       let s = (seed * 9301 + 49297) % 233280;
       const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
 
-      // Base sun-bleached warm driftwood tone
-      g.fillStyle = isActive ? '#b89474' : '#9c7c60';
+      // Base bleached silver-gray driftwood plank (monochrome Paper & Ink)
+      g.fillStyle = isActive ? '#e6e6e2' : '#d2d2ce';
       g.fillRect(0, 0, W, H);
       b.fillStyle = '#808080';
       b.fillRect(0, 0, W, H);
@@ -980,11 +955,11 @@ export function mountSandScene(
           if (x === 0) { g.moveTo(x, py); b.moveTo(x, py); }
           else { g.lineTo(x, py); b.lineTo(x, py); }
         }
-        const dark = 0.08 + rnd() * 0.24;
+        const dark = 0.06 + rnd() * 0.18;
         const light = rnd() > 0.62;
         g.strokeStyle = light
-          ? `rgba(224, 198, 170, ${(dark * 0.85).toFixed(2)})`
-          : `rgba(54, 34, 22, ${dark.toFixed(2)})`;
+          ? `rgba(248, 248, 246, ${(dark * 0.85).toFixed(2)})`
+          : `rgba(28, 28, 30, ${dark.toFixed(2)})`;
         g.lineWidth = 1.2 + rnd() * 2.2;
         g.stroke();
 
@@ -996,7 +971,7 @@ export function mountSandScene(
 
       // Weathered wood knot rings
       for (let r = 6; r <= 24; r += 5) {
-        g.strokeStyle = `rgba(48, 28, 18, ${(0.34 - r * 0.01).toFixed(2)})`;
+        g.strokeStyle = `rgba(30, 30, 32, ${(0.28 - r * 0.008).toFixed(2)})`;
         g.lineWidth = 2.0;
         g.beginPath();
         g.ellipse(knotX, knotY, r * 1.9, r * 0.72, 0.08, 0, Math.PI * 2);
@@ -1009,11 +984,11 @@ export function mountSandScene(
         b.stroke();
       }
 
-      // Fine horizontal sun-split dry cracks & micro-grain grit
+      // Fine horizontal dry cracks
       for (let i = 0; i < 14; i++) {
         const cx = rnd() * W, cy = 12 + rnd() * (H - 24);
         const len = 35 + rnd() * 120;
-        g.strokeStyle = `rgba(38, 22, 14, ${(0.28 + rnd() * 0.28).toFixed(2)})`;
+        g.strokeStyle = `rgba(24, 24, 26, ${(0.22 + rnd() * 0.22).toFixed(2)})`;
         g.lineWidth = 1.0 + rnd() * 1.4;
         g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + len, cy + (rnd() - 0.5) * 4); g.stroke();
 
@@ -1022,49 +997,43 @@ export function mountSandScene(
         b.beginPath(); b.moveTo(cx, cy); b.lineTo(cx + len, cy + (rnd() - 0.5) * 4); b.stroke();
       }
 
-      // Weathered darkened edges + salt-bleached top rim highlight
+      // Weathered edges + pale paper top highlight
       const edgeGrad = g.createLinearGradient(0, 0, 0, H);
-      edgeGrad.addColorStop(0.0, 'rgba(240, 222, 198, 0.28)');
+      edgeGrad.addColorStop(0.0, 'rgba(255, 255, 255, 0.30)');
       edgeGrad.addColorStop(0.14, 'rgba(0,0,0,0)');
       edgeGrad.addColorStop(0.84, 'rgba(0,0,0,0)');
-      edgeGrad.addColorStop(1.0, 'rgba(34, 20, 12, 0.42)');
+      edgeGrad.addColorStop(1.0, 'rgba(18, 18, 20, 0.34)');
       g.fillStyle = edgeGrad;
       g.fillRect(0, 0, W, H);
 
-      // Subtle bevel border + active warm rim
-      g.strokeStyle = isActive ? 'rgba(255, 232, 196, 0.85)' : 'rgba(52, 34, 22, 0.65)';
-      g.lineWidth = isActive ? 8 : 6;
+      // Crisp ink bevel border
+      g.strokeStyle = isActive ? 'rgba(17, 17, 17, 0.95)' : 'rgba(24, 24, 26, 0.55)';
+      g.lineWidth = isActive ? 9 : 6;
       g.strokeRect(4, 4, W - 8, H - 8);
 
-      // Two rusted iron nail heads with subtle rust bleed + raised bump
+      // Two dark-iron nail heads
       [30, W - 30].forEach((nx) => {
         const ny = H * 0.5 + (rnd() - 0.5) * 14;
-        const rust = g.createRadialGradient(nx, ny, 2, nx, ny, 19);
-        rust.addColorStop(0, 'rgba(92, 42, 22, 0.55)');
-        rust.addColorStop(1, 'rgba(92, 42, 22, 0)');
-        g.fillStyle = rust;
-        g.beginPath(); g.arc(nx, ny, 19, 0, Math.PI * 2); g.fill();
-
-        g.fillStyle = '#33221a';
+        g.fillStyle = '#18181a';
         g.beginPath(); g.arc(nx, ny, 7.5, 0, Math.PI * 2); g.fill();
-        g.fillStyle = 'rgba(210, 170, 140, 0.35)';
+        g.fillStyle = 'rgba(230, 230, 230, 0.35)';
         g.beginPath(); g.arc(nx - 2, ny - 2, 2.5, 0, Math.PI * 2); g.fill();
 
         b.fillStyle = 'rgb(240,240,240)';
         b.beginPath(); b.arc(nx, ny, 8, 0, Math.PI * 2); b.fill();
       });
 
-      // Small painted pastel dot badge on left
-      g.fillStyle = accentHex;
-      g.beginPath(); g.arc(68, H * 0.5, 9.5, 0, Math.PI * 2); g.fill();
+      // Monochrome ink dot badge
+      g.fillStyle = isActive ? '#000000' : '#2a2a2c';
+      g.beginPath(); g.arc(68, H * 0.5, 8.5, 0, Math.PI * 2); g.fill();
 
-      // Wood-burned lettering (slight warm scorch halo + recessed bump carve!)
+      // Crisp India-ink lettering on bleached plank
       g.font = '700 54px "Instrument Sans", -apple-system, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.shadowColor = 'rgba(72, 38, 18, 0.65)';
-      g.shadowBlur = 7;
-      g.fillStyle = '#24140c';
+      g.shadowColor = 'rgba(255, 255, 255, 0.55)';
+      g.shadowBlur = 4;
+      g.fillStyle = '#0e0e10';
       g.fillText(label.toUpperCase(), 268, H * 0.5 + 3, 376);
       g.shadowBlur = 0;
 
@@ -1406,10 +1375,10 @@ export function mountSandScene(
     skyMat.uniforms.uMoon.value = sandMat.uniforms.uMoon.value;
 
     const mVal = sandMat.uniforms.uMoon.value;
-    propSunLight.color.setRGB(1.0 - mVal * 0.36, 0.81 - mVal * 0.12, 0.64 + mVal * 0.32);
-    propSunLight.intensity = 1.85 - mVal * 0.75;
-    propHemiLight.color.setRGB(0.83 - mVal * 0.52, 0.64 - mVal * 0.32, 0.60 - mVal * 0.05);
-    propHemiLight.groundColor.setRGB(0.23 - mVal * 0.14, 0.17 - mVal * 0.09, 0.16 + mVal * 0.04);
+    propSunLight.color.setRGB(0.98 - mVal * 0.22, 0.98 - mVal * 0.21, 0.97 - mVal * 0.18);
+    propSunLight.intensity = 1.80 - mVal * 0.72;
+    propHemiLight.color.setRGB(0.90 - mVal * 0.58, 0.90 - mVal * 0.58, 0.89 - mVal * 0.56);
+    propHemiLight.groundColor.setRGB(0.24 - mVal * 0.14, 0.24 - mVal * 0.14, 0.25 - mVal * 0.14);
 
     if (castleState === 'rising') {
       castleProgress = Math.min(1.0, castleProgress + dt * 0.78);

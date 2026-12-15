@@ -109,6 +109,7 @@
   }
 </script>
 
+<div class:moonlit-root={moonMode}>
 <div id="canvas-host" bind:this={canvasHost}></div>
 <div class="frame-chrome"></div>
 <div id="labels-layer" bind:this={labelsLayer}></div>
@@ -147,9 +148,9 @@
     <button
       class="hud-chip"
       onclick={toggleLightMode}
-      title="Switch between Golden Dusk and Moonlit Sand"
+      title="Switch between Paper & Ink and Night Ink"
     >
-      {moonMode ? 'LIGHT: MOONLIT' : 'LIGHT: GOLDEN DUSK'}
+      {moonMode ? 'LIGHT: NIGHT INK' : 'LIGHT: PAPER & INK'}
     </button>
     <button
       class="hud-chip"
@@ -163,7 +164,7 @@
 
 <div class="detail-card" class:open={Boolean(selectedCard)} aria-hidden={!selectedCard}>
   {#if selectedCard}
-    <div class="detail-kicker" style:color={selectedCard.color}>
+    <div class="detail-kicker">
       {selectedCard.parentLabel} // {selectedCard.child.label}
     </div>
     <div class="detail-head">
@@ -240,4 +241,5 @@
       {/each}
     </div>
   </div>
+</div>
 </div>
