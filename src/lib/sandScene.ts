@@ -1596,9 +1596,9 @@ export function mountSandScene(
     propHemiLight.groundColor.setRGB(0.24 - mVal * 0.14, 0.24 - mVal * 0.14, 0.25 - mVal * 0.14);
 
     if (castleState === 'rising') {
-      castleProgress = Math.min(1.0, castleProgress + dt * 0.78);
+      castleProgress = Math.min(1.0, castleProgress + dt * 0.50);
       const ease = 1.0 - Math.pow(1.0 - castleProgress, 2.6);
-      const oldSink = Math.max(0.0, 1.0 - dt * 2.5);
+      const oldSink = Math.max(0.0, 1.0 - dt * 1.5);
       let anyOldSinking = false;
       for (let i = 0; i < GRID * GRID; i++) {
         const tgt = castleTarget[i];
@@ -1643,7 +1643,7 @@ export function mountSandScene(
         }
       }
     } else if (castleState === 'built' && sinkingSection) {
-      const oldSink = Math.max(0.0, 1.0 - dt * 3.0);
+      const oldSink = Math.max(0.0, 1.0 - dt * 1.8);
       let anyOldSinking = false;
       for (let i = 0; i < GRID * GRID; i++) {
         if (castleTarget[i] <= 0.001 && castleCur[i] > 0.002) {
@@ -1657,8 +1657,8 @@ export function mountSandScene(
     } else if (castleState === 'collapsing') {
       tmpCollapse.set(castleCur);
       let maxRem = 0.0;
-      const slumpRate = Math.min(0.24, dt * 7.5);
-      const sinkFactor = Math.max(0.0, 1.0 - dt * 1.35);
+      const slumpRate = Math.min(0.18, dt * 4.8);
+      const sinkFactor = Math.max(0.0, 1.0 - dt * 0.85);
       for (let iz = 1; iz < GRID - 1; iz++) {
         for (let ix = 1; ix < GRID - 1; ix++) {
           const k = idx(ix, iz);
@@ -1797,8 +1797,10 @@ export function mountSandScene(
     if (grainsDirty) grainGeo.attributes.position.needsUpdate = true;
 
     if (camAnim) {
-      camAnim.t = Math.min(1, camAnim.t + dt * 1.15);
-      const ease = 1 - Math.pow(1 - camAnim.t, 3);
+      camAnim.t = Math.min(1, camAnim.t + dt * 0.62);
+      const ease = camAnim.t < 0.5
+        ? 4 * camAnim.t * camAnim.t * camAnim.t
+        : 1 - Math.pow(-2 * camAnim.t + 2, 3) / 2;
       camera.position.lerpVectors(camAnim.sPos, camAnim.ePos, ease);
       controls.target.lerpVectors(camAnim.sTar, camAnim.eTar, ease);
       if (camAnim.t >= 1) camAnim = null;
