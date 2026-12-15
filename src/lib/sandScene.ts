@@ -251,7 +251,7 @@ export function mountSandScene(
 
     // ---- 2. Live 256x256 Granular Sand Heightfield Engine ----
     const GRID = 256;
-    const WORLD_SIZE = 34.0; // -17 to +17 — fills edge-to-edge across the page!
+    const WORLD_SIZE = 48.0; // -24 to +24 — wide carveable beach across desktop & mobile!
     const MAX_H = 4.0;       // world units for normalized height 1.0
 
     const baseHeight   = new Float32Array(GRID * GRID); // natural coastal ripples + etched words
@@ -284,8 +284,8 @@ export function mountSandScene(
       };
     }
 
-    // High-resolution 1024x1024 carved-in-sand lettering height/groove map (clean geometric sans-serif!)
-    const TEXT_RES = 1024;
+    // High-resolution 1536x1536 carved-in-sand lettering height/groove map (clean geometric sans-serif!)
+    const TEXT_RES = 1536;
     const textCanvas = document.createElement('canvas');
     textCanvas.width = TEXT_RES;
     textCanvas.height = TEXT_RES;
@@ -296,7 +296,7 @@ export function mountSandScene(
     tg.textAlign = 'center';
     tg.textBaseline = 'middle';
     tg.shadowColor = 'rgba(255,255,255,0.55)';
-    tg.shadowBlur = 2.2;
+    tg.shadowBlur = 2.4;
 
     function drawSpacedText(ctx: CanvasRenderingContext2D, text: string, cx: number, cy: number, tracking: number) {
       const chars = text.split('');
@@ -317,11 +317,11 @@ export function mountSandScene(
       const py = (1.0 - v) * TEXT_RES; // CanvasTexture flipY=true maps v=1 to canvas y=0
       const label = sec.label.toUpperCase();
       if (sec.isCrow) {
-        tg.font = '600 23px "Instrument Sans", "Helvetica Neue", Arial, sans-serif';
-        drawSpacedText(tg, label, px, py, 5.0);
+        tg.font = '600 25px "Instrument Sans", "Helvetica Neue", Arial, sans-serif';
+        drawSpacedText(tg, label, px, py, 5.4);
       } else {
-        tg.font = '600 29px "Instrument Sans", "Helvetica Neue", Arial, sans-serif';
-        drawSpacedText(tg, label, px, py, 5.5);
+        tg.font = '600 31px "Instrument Sans", "Helvetica Neue", Arial, sans-serif';
+        drawSpacedText(tg, label, px, py, 5.9);
       }
     }
     const textTex = new THREE.CanvasTexture(textCanvas);
@@ -330,18 +330,25 @@ export function mountSandScene(
     textTex.minFilter = THREE.LinearMipmapLinearFilter;
     textTex.magFilter = THREE.LinearFilter;
 
-    // Deterministic gentle beach slope + subtle wind-sculpted ripples
+    // Deterministic gentle beach slope + subtle wind-sculpted ripples (feathered flush to outerSandMesh at perimeter)
     function initBaseBeach() {
+      const halfW = WORLD_SIZE * 0.5;
       for (let iz = 0; iz < GRID; iz++) {
         for (let ix = 0; ix < GRID; ix++) {
           const { wx, wz } = gridToWorld(ix, iz);
-          const slope = Math.max(0, (wz + 8.5) * 0.022);
-          const swell = 0.11 * Math.sin(wx * 0.28 + 0.6) * Math.cos(wz * 0.24 - 0.3)
-                      + 0.05 * Math.sin(wx * 0.62 - wz * 0.45);
-          const windRipple = 0.016 * Math.sin(wz * 3.8 + Math.sin(wx * 0.7) * 1.4);
-          const h = 0.28 + slope + swell + windRipple;
+          const slope = Math.max(0, (wz + 8.5) * 0.016);
+          const swell = 0.09 * Math.sin(wx * 0.28 + 0.6) * Math.cos(wz * 0.24 - 0.3)
+                      + 0.04 * Math.sin(wx * 0.62 - wz * 0.45);
+          const windRipple = 0.014 * Math.sin(wz * 3.8 + Math.sin(wx * 0.7) * 1.4);
+          const rawH = Math.max(0.045, 0.20 + slope + swell + windRipple);
 
-          baseHeight[idx(ix, iz)] = Math.max(0.05, h);
+          // Smoothly taper height down to outerSandMesh (y = 0.04) near the perimeter so sand never looks floating
+          const edge = Math.max(Math.abs(wx), Math.abs(wz)) / halfW;
+          const tEdge = Math.max(0, Math.min(1, (edge - 0.68) / (0.94 - 0.68)));
+          const smoothEdge = tEdge * tEdge * (3 - 2 * tEdge);
+          const h = rawH * (1 - smoothEdge) + 0.042 * smoothEdge;
+
+          baseHeight[idx(ix, iz)] = h;
           etchMask[idx(ix, iz)] = 0.0;
         }
       }
@@ -1343,15 +1350,26 @@ export function mountSandScene(
     callbacks.onCardSelect({ child: ch, color, parentLabel });
   }
 
+  let sinkingSection: PortfolioSection | null = null;
+
   function buildSectionCastle(sec: PortfolioSection) {
+    if (activeSection && activeSection.id === sec.id && castleState !== 'collapsing') return;
+    if (activeSection && activeSection.id !== sec.id) {
+      sinkingSection = activeSection;
+      spawnSandGrains(sinkingSection.pos.x, 1.4, sinkingSection.pos.z, 90, 2.2);
+    } else {
+      sinkingSection = null;
+    }
     clearCastleSigns();
+    activeChildId = null;
+    callbacks.onCardSelect(null);
     activeSection = sec;
     buildCastleTarget(sec);
     castleState = 'rising';
     castleProgress = 0.0;
 
-    wordEls.forEach(({ el }) => {
-      el.style.display = 'none';
+    wordEls.forEach(({ sec: wSec, el }) => {
+      if (wSec.id === sec.id) el.style.display = 'none';
     });
     callbacks.onSectionChange(sec);
     callbacks.onHintChange(`${sec.label.toUpperCase()} CASTLE · CLICK ANY WOODEN SIGN TO INSPECT`);
@@ -1566,6 +1584,8 @@ export function mountSandScene(
     if (castleState === 'rising') {
       castleProgress = Math.min(1.0, castleProgress + dt * 0.78);
       const ease = 1.0 - Math.pow(1.0 - castleProgress, 2.6);
+      const oldSink = Math.max(0.0, 1.0 - dt * 2.5);
+      let anyOldSinking = false;
       for (let i = 0; i < GRID * GRID; i++) {
         const tgt = castleTarget[i];
         if (tgt > 0.001) {
@@ -1574,7 +1594,23 @@ export function mountSandScene(
             disturbMask[i] = Math.min(1.0, disturbMask[i] + dt * 1.4);
           }
           castleCur[i] = nextH;
+        } else if (castleCur[i] > 0.002) {
+          const slumped = castleCur[i] * oldSink;
+          castleCur[i] = slumped < 0.006 ? 0.0 : slumped;
+          if (castleCur[i] > 0.03) disturbMask[i] = Math.min(1.0, disturbMask[i] + dt * 1.6);
+          if (castleCur[i] > 0.0) anyOldSinking = true;
         }
+      }
+      if (sinkingSection && anyOldSinking && Math.random() < 0.55) {
+        spawnSandGrains(
+          sinkingSection.pos.x + (Math.random() - 0.5) * 3.8,
+          0.35,
+          sinkingSection.pos.z + (Math.random() - 0.5) * 3.4,
+          10,
+          1.4
+        );
+      } else if (!anyOldSinking) {
+        sinkingSection = null;
       }
       if (activeSection && Math.random() < 0.75) {
         spawnSandGrains(
@@ -1592,6 +1628,18 @@ export function mountSandScene(
           showChildCard(activeSection.children[0], activeSection.color, activeSection.label);
         }
       }
+    } else if (castleState === 'built' && sinkingSection) {
+      const oldSink = Math.max(0.0, 1.0 - dt * 3.0);
+      let anyOldSinking = false;
+      for (let i = 0; i < GRID * GRID; i++) {
+        if (castleTarget[i] <= 0.001 && castleCur[i] > 0.002) {
+          const slumped = castleCur[i] * oldSink;
+          castleCur[i] = slumped < 0.006 ? 0.0 : slumped;
+          if (castleCur[i] > 0.0) anyOldSinking = true;
+        }
+      }
+      heightDirty = true;
+      if (!anyOldSinking) sinkingSection = null;
     } else if (castleState === 'collapsing') {
       tmpCollapse.set(castleCur);
       let maxRem = 0.0;
@@ -1743,19 +1791,22 @@ export function mountSandScene(
     }
     controls.update();
 
-    if (castleState === 'idle') {
-      wordEls.forEach(({ sec, el }) => {
-        const h = sampleHeight(sec.pos.x, sec.pos.z);
-        proj.set(sec.pos.x, h + 0.05, sec.pos.z).project(camera);
-        if (proj.z < 1) {
-          el.style.left = `${(proj.x * 0.5 + 0.5) * window.innerWidth}px`;
-          el.style.top = `${(-proj.y * 0.5 + 0.5) * window.innerHeight}px`;
-          el.style.display = 'block';
-        } else {
-          el.style.display = 'none';
-        }
-      });
-    }
+    // Keep carved category words clickable even while another castle is up so clicking a new category swaps seamlessly
+    wordEls.forEach(({ sec, el }) => {
+      if (activeSection && sec.id === activeSection.id && castleState !== 'idle') {
+        el.style.display = 'none';
+        return;
+      }
+      const h = sampleHeight(sec.pos.x, sec.pos.z);
+      proj.set(sec.pos.x, h + 0.05, sec.pos.z).project(camera);
+      if (proj.z < 1) {
+        el.style.left = `${(proj.x * 0.5 + 0.5) * window.innerWidth}px`;
+        el.style.top = `${(-proj.y * 0.5 + 0.5) * window.innerHeight}px`;
+        el.style.display = 'block';
+      } else {
+        el.style.display = 'none';
+      }
+    });
 
     renderer.render(scene, camera);
   }
