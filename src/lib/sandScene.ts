@@ -243,6 +243,34 @@ export function mountSandScene(
             }
           }
 
+          // Monochrome Celestial Orb: stark black-ink sun in Paper & Ink, glowing white moon in Night Ink
+          vec3 orbDir = normalize(vec3(-0.06, 0.095, -0.99));
+          float orbDot = dot(normalize(vDir), orbDir);
+          float orbAng = acos(clamp(orbDot, -1.0, 1.0));
+          float orbRadius = 0.048;
+
+          // Soft atmospheric halo / eclipse corona around the orb
+          float haloWide = exp(-max(0.0, orbAng - orbRadius) * 14.0);
+          float haloRim  = exp(-abs(orbAng - orbRadius * 1.02) * 85.0);
+          vec3 dayHaloCol   = vec3(0.98, 0.98, 0.97);
+          vec3 nightHaloCol = vec3(0.76, 0.78, 0.84);
+          col = mix(col, dayHaloCol,   (haloRim * 0.55 + haloWide * 0.22) * (1.0 - uMoon));
+          col += nightHaloCol * (haloRim * 0.32 + haloWide * 0.26) * uMoon;
+
+          // Crisp disc with subtle dry-ink / lunar surface texture
+          float disc = 1.0 - smoothstep(orbRadius - 0.0045, orbRadius + 0.0025, orbAng);
+          if (disc > 0.001) {
+            vec2 orbLocal = (vDir.xy - orbDir.xy) / orbRadius;
+            float surf = sFbm(orbLocal * 3.8 + vec2(2.1, -1.4));
+            float rimShade = smoothstep(0.35, 1.0, length(orbLocal));
+            // Paper & Ink: deep matte sumi-e black sun with faint ink-paper edge tooth
+            vec3 blackSun = vec3(0.045, 0.045, 0.052) + (surf - 0.5) * 0.035 + rimShade * 0.02;
+            // Night Ink: luminous pale white moon with delicate monochrome mare shading
+            vec3 whiteMoon = vec3(0.96, 0.965, 0.98) - (1.0 - surf) * 0.14 - rimShade * 0.08;
+            vec3 orbCol = mix(blackSun, whiteMoon, uMoon);
+            col = mix(col, orbCol, disc);
+          }
+
           gl_FragColor = vec4(col, 1.0);
         }
       `
