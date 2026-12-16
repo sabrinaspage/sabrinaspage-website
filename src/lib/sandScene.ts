@@ -1440,14 +1440,16 @@ export function mountSandScene(
   let tideActive = false;
   let tidePhase = 0.0;
   let tideMaxReach = 18.5;
+  let tideDuration = 15.0;
   let tideWetReach = 0.0;
   let tideIdleTimer = 0.0;
 
-  function triggerTideWash(reach = 18.5) {
+  function triggerTideWash(reach = 18.5, duration = 15.0) {
     if (tideActive && tidePhase < 0.55) return;
     tideActive = true;
     tidePhase = 0.0;
     tideMaxReach = reach;
+    tideDuration = duration;
     tideIdleTimer = 0.0;
     callbacks.onTideChange(true);
   }
@@ -1544,7 +1546,19 @@ export function mountSandScene(
     tideActive = true;
     tidePhase = 0.42;
     tideMaxReach = 14.0;
+    tideDuration = 15.0;
     tideWetReach = 13.5;
+    callbacks.onTideChange(true);
+  } else if (!urlParams.get('open') && urlParams.get('tilt') !== '1') {
+    // Opening entrance wave: start already cresting over all carved words, then recede to reveal the text!
+    tideActive = true;
+    tidePhase = 0.40;
+    tideMaxReach = isPortrait ? 24.5 : 20.5;
+    tideDuration = 9.5;
+    const initOffset = Math.pow(Math.sin(tidePhase * Math.PI), 1.35) * tideMaxReach;
+    tideWetReach = initOffset;
+    sandMat.uniforms.uTideOffset.value = initOffset;
+    sandMat.uniforms.uWetReach.value = initOffset;
     callbacks.onTideChange(true);
   }
   if (urlParams.get('resume') === '1') {
@@ -1730,10 +1744,11 @@ export function mountSandScene(
 
     let curTideOffset = 0.0;
     if (tideActive) {
-      tidePhase += dt / 15.0;
+      tidePhase += dt / tideDuration;
       if (tidePhase >= 1.0) {
         tideActive = false;
         tidePhase = 0.0;
+        tideDuration = 15.0;
         curTideOffset = 0.0;
         callbacks.onTideChange(false);
       } else {
