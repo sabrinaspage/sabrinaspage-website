@@ -1436,15 +1436,34 @@ export function mountSandScene(
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
 
-  // ---- Slow Rising High-Tide Surge & Manual Tide Wash ----
+  // ---- Smooth Coastal Tide Surge, Zero-Pause Turnaround & Backwash Recoil ----
   let tideActive = false;
   let tidePhase = 0.0;
   let tideMaxReach = 18.5;
-  let tideDuration = 15.0;
+  let tideDuration = 12.5;
   let tideWetReach = 0.0;
   let tideIdleTimer = 0.0;
 
-  function triggerTideWash(reach = 18.5, duration = 15.0) {
+  function evalTideOffset(phase: number, maxReach: number): number {
+    const recoil = -2.1; // natural backwash pull-back below normal waterline before lapping back up
+    if (phase < 0.38) {
+      // Brisk, fluid surge up the shore into an immediate crest
+      const u = phase / 0.38;
+      return Math.sin(u * Math.PI * 0.5) * maxReach;
+    }
+    if (phase < 0.80) {
+      // Seamless turnaround straight into smooth drawdown past the resting waterline
+      const u = (phase - 0.38) / 0.42;
+      const k = 0.5 + 0.5 * Math.cos(u * Math.PI);
+      return recoil + (maxReach - recoil) * k;
+    }
+    // Gentle wash back up from backwash trough to the normal resting shoreline (0.0)
+    const u = Math.min(1.0, (phase - 0.80) / 0.20);
+    const k = 0.5 - 0.5 * Math.cos(u * Math.PI);
+    return recoil * (1.0 - k);
+  }
+
+  function triggerTideWash(reach = 20.5, duration = 12.5) {
     if (tideActive && tidePhase < 0.55) return;
     tideActive = true;
     tidePhase = 0.0;
@@ -1544,21 +1563,21 @@ export function mountSandScene(
   }
   if (urlParams.get('tide') === '1') {
     tideActive = true;
-    tidePhase = 0.42;
+    tidePhase = 0.38;
     tideMaxReach = 14.0;
-    tideDuration = 15.0;
+    tideDuration = 12.5;
     tideWetReach = 13.5;
     callbacks.onTideChange(true);
-  } else if (!urlParams.get('open') && urlParams.get('tilt') !== '1') {
-    // Opening entrance wave: start already cresting over all carved words, then recede to reveal the text!
+  } else if (!urlParams.get('open') && urlParams.get('tilt') !== '1' && urlParams.get('notide') !== '1') {
+    // Opening entrance wave: starts already cresting over all carved words, immediately pulls back past the waterline, then washes gently back to normal
     tideActive = true;
-    tidePhase = 0.40;
-    tideMaxReach = isPortrait ? 24.5 : 20.5;
-    tideDuration = 9.5;
-    const initOffset = Math.pow(Math.sin(tidePhase * Math.PI), 1.35) * tideMaxReach;
-    tideWetReach = initOffset;
+    tidePhase = 0.34;
+    tideMaxReach = isPortrait ? 24.5 : 20.2;
+    tideDuration = 8.2;
+    const initOffset = evalTideOffset(tidePhase, tideMaxReach);
+    tideWetReach = Math.max(0.0, initOffset);
     sandMat.uniforms.uTideOffset.value = initOffset;
-    sandMat.uniforms.uWetReach.value = initOffset;
+    sandMat.uniforms.uWetReach.value = tideWetReach;
     callbacks.onTideChange(true);
   }
   if (urlParams.get('resume') === '1') {
@@ -1748,12 +1767,11 @@ export function mountSandScene(
       if (tidePhase >= 1.0) {
         tideActive = false;
         tidePhase = 0.0;
-        tideDuration = 15.0;
+        tideDuration = 12.5;
         curTideOffset = 0.0;
         callbacks.onTideChange(false);
       } else {
-        const swell = Math.sin(tidePhase * Math.PI);
-        curTideOffset = Math.pow(swell, 1.35) * tideMaxReach;
+        curTideOffset = evalTideOffset(tidePhase, tideMaxReach);
         if (curTideOffset > tideWetReach) tideWetReach = curTideOffset;
       }
     } else if (tideWetReach > 0.01) {
@@ -1861,8 +1879,8 @@ export function mountSandScene(
       host.style.cursor = orbitHandMode ? 'grab' : 'crosshair';
     },
     triggerTide() {
-      const reach = castleState === 'idle' ? 19.5 : 8.5;
-      triggerTideWash(reach);
+      const reach = castleState === 'idle' ? (isPortrait ? 24.5 : 20.2) : 8.5;
+      triggerTideWash(reach, 12.5);
     },
     setMoonMode(moon: boolean) {
       moonMode = moon;

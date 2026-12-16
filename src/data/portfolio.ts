@@ -50,7 +50,7 @@ export const SECTIONS: PortfolioSection[] = [
     label: 'About',
     arch: 'nautilus',
     color: '#f2a6b8',
-    pos: { x: -7.8, z: -3.2 },
+    pos: { x: -7.8, z: -1.0 },
     mobilePos: { x: -2.1, z: -4.2 },
     children: [
       {
@@ -104,7 +104,7 @@ export const SECTIONS: PortfolioSection[] = [
     label: 'Projects',
     arch: 'castle',
     color: '#8ecae6',
-    pos: { x: -0.2, z: -0.4 },
+    pos: { x: -0.2, z: 1.8 },
     mobilePos: { x: 0.2, z: -0.4 },
     children: [
       {
@@ -169,7 +169,7 @@ export const SECTIONS: PortfolioSection[] = [
     label: 'Experience',
     arch: 'terraces',
     color: '#c8b6ff',
-    pos: { x: -6.4, z: 3.8 },
+    pos: { x: -6.4, z: 6.0 },
     mobilePos: { x: -1.6, z: 6.2 },
     children: [
       {
@@ -234,7 +234,7 @@ export const SECTIONS: PortfolioSection[] = [
     label: 'Education',
     arch: 'ziggurat',
     color: '#98e2c6',
-    pos: { x: 6.2, z: 4.1 },
+    pos: { x: 6.2, z: 6.3 },
     mobilePos: { x: 0.8, z: 9.6 },
     children: [
       {
@@ -288,7 +288,7 @@ export const SECTIONS: PortfolioSection[] = [
     label: 'Community',
     arch: 'courtyard',
     color: '#ffcaa6',
-    pos: { x: 7.6, z: -1.6 },
+    pos: { x: 7.6, z: 0.6 },
     mobilePos: { x: 0.9, z: 2.9 },
     children: [
       {
@@ -343,7 +343,7 @@ export const SECTIONS: PortfolioSection[] = [
     arch: 'beacon',
     color: '#f4b056',
     isCrow: true,
-    pos: { x: 5.4, z: -6.6 },
+    pos: { x: 5.4, z: -4.4 },
     mobilePos: { x: 1.9, z: -7.0 },
     children: [
       {
