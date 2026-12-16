@@ -858,10 +858,88 @@ export function mountSandScene(
             waterCol = mix(waterCol, deepSeaCol, smoothstep(4.0, 14.0, depthWarp));
 
             // Subtle dark-silver light-and-shadow modulation across ink water
-            vec3 crestTint = mix(vec3(0.22, 0.22, 0.23), vec3(0.16, 0.16, 0.18), uMoon);
-            waterCol = mix(waterCol, crestTint, smoothstep(0.46, 0.78, organicSwell) * 0.24 * smoothstep(0.3, 2.5, seaDist));
+            vec3 crestTint = mix(vec3(0.24, 0.24, 0.25), vec3(0.18, 0.18, 0.20), uMoon);
+            waterCol = mix(waterCol, crestTint, smoothstep(0.45, 0.78, organicSwell) * 0.28 * smoothstep(0.3, 2.5, seaDist));
 
-            // Organic surface normal from 3-tap forward fBm gradient + fine capillary shimmer
+            // 1–2 modest near-shore crests + 2 mid-ocean waves drifting naturally across the whole bay (not aimed at the text)
+            float waveWarp = (swellA - 0.5) * 1.45 + (swellB - 0.5) * 0.55;
+            float openSeaDist = max(0.0, -wp.y - 10.0 + wp.x * 0.12);
+            float rollerFoam = 0.0;
+            float rollerSlope = 0.0;
+            for (int wi = 0; wi < 2; wi++) {
+              float fi = float(wi);
+              float period = wi == 0 ? 9.4 : 13.7;
+              float wSpan  = wi == 0 ? 15.5 : 19.0;
+              float rawPhase = (fi * 0.47 + 0.32) - (uTime / period);
+              float cycleId = floor(rawPhase);
+              float pauseFrac = hash12(vec2(cycleId * 3.7 + fi * 19.1, fi * 5.3 + 2.1)) * 0.24;
+              float prog = fract(rawPhase);
+              float wPos = (prog / max(0.5, 1.0 - pauseFrac)) * wSpan;
+              float rndX = hash12(vec2(cycleId + fi * 13.7, fi * 7.3 + 1.9));
+              float centerX = (rndX - 0.5) * 44.0;
+              float halfWidth = 2.0 + hash12(vec2(cycleId + 5.1, fi * 11.3)) * 2.2;
+              float waveAmp = 0.65 + hash12(vec2(cycleId + 9.4, fi * 17.2)) * 0.35;
+              float xEnv = exp(-pow((wp.x - centerX) / halfWidth, 2.0));
+              float localWarp = waveWarp + sin(wp.x * 0.14 + fi * 2.3 + cycleId) * 0.48;
+              float dSigned = (mix(seaDist, openSeaDist, 0.55) + localWarp) - wPos;
+              float dAbs = abs(dSigned);
+              float lifeMask = smoothstep(wSpan - 0.8, wSpan - 4.2, wPos) * smoothstep(0.25, 2.4, wPos);
+              float lateral = smoothstep(0.22, 0.72, valueNoise(vec2(wp.x * 0.25 + fi * 4.7, wPos * 0.09 + uTime * 0.05)));
+              float segMask = lifeMask * xEnv * waveAmp * (0.28 + 0.72 * lateral);
+              float crest = exp(-pow(dAbs / 0.21, 2.0)) * segMask;
+              float slope = (-dSigned * exp(-pow(dAbs / 0.68, 2.0))) * lifeMask * xEnv * waveAmp;
+              rollerFoam += crest;
+              rollerSlope += slope * 0.38;
+            }
+            // Two deeper open-ocean waves apparent when the user tilts/looks up toward the horizon
+            for (int di = 0; di < 2; di++) {
+              float df = float(di);
+              float dPeriod = di == 0 ? 16.5 : 22.7;
+              float dMin = 14.0;
+              float dMax = 58.0;
+              float dRaw = (df * 0.52 + 0.18) - (uTime / dPeriod);
+              float dCycle = floor(dRaw);
+              float dPos = dMin + fract(dRaw) * (dMax - dMin);
+              float dCenterX = (hash12(vec2(dCycle + df * 23.1, df * 9.7 + 4.3)) - 0.5) * 90.0;
+              float dHalfW = 8.5 + hash12(vec2(dCycle + 8.3, df * 14.9)) * 7.5;
+              float dEnv = exp(-pow((wp.x - dCenterX) / dHalfW, 2.0));
+              float dLocalWarp = waveWarp * 1.2 + sin(wp.x * 0.07 + df * 3.1 + dCycle) * 1.1;
+              float dSig = (openSeaDist + dLocalWarp) - dPos;
+              float dA = abs(dSig);
+              float dLife = smoothstep(dMax - 2.0, dMax - 12.0, dPos) * smoothstep(dMin + 1.0, dMin + 7.5, dPos);
+              float dLat = smoothstep(0.20, 0.72, valueNoise(vec2(wp.x * 0.11 + df * 6.3, dPos * 0.05 + uTime * 0.04)));
+              float dCrest = exp(-pow(dA / 0.46, 2.0)) * dLife * dEnv * (0.35 + 0.65 * dLat);
+              float dSlope = (-dSig * exp(-pow(dA / 1.45, 2.0))) * dLife * dEnv;
+              rollerFoam += dCrest * 0.85;
+              rollerSlope += dSlope * 0.54;
+            }
+            // Just 1–2 broad, localized distant swells way out toward the horizon (never straight lines across the ocean)
+            float farRidge = 0.0;
+            float farSlope = 0.0;
+            for (int fi2 = 0; fi2 < 2; fi2++) {
+              float ff = float(fi2);
+              float fPeriod = fi2 == 0 ? 29.0 : 41.0;
+              float fMin = 42.0;
+              float fMax = 155.0;
+              float fRaw = (ff * 0.54 + 0.22) - (uTime / fPeriod);
+              float fCycle = floor(fRaw);
+              float fPos = fMin + fract(fRaw) * (fMax - fMin);
+              float fCenterX = (hash12(vec2(fCycle + ff * 31.3, ff * 13.1 + 7.7)) - 0.5) * 150.0;
+              float fHalfW = 20.0 + hash12(vec2(fCycle + 12.7, ff * 19.3)) * 16.0;
+              float fEnv = exp(-pow((wp.x - fCenterX) / fHalfW, 2.0));
+              float fCurve = (swellA - 0.5) * 4.5 + sin(wp.x * 0.045 + ff * 2.7 + fCycle) * 2.8;
+              float fSig = (openSeaDist + fCurve) - fPos;
+              float fA = abs(fSig);
+              float fLife = smoothstep(fMax - 5.0, fMax - 28.0, fPos) * smoothstep(fMin + 3.0, fMin + 22.0, fPos);
+              float fBody = exp(-pow(fA / 3.2, 2.0)) * fLife * fEnv;
+              farRidge += fBody;
+              farSlope += (-fSig * exp(-pow(fA / 4.2, 2.0))) * fLife * fEnv * 0.22;
+            }
+            rollerSlope += farSlope;
+            vec3 farSwellCol = mix(vec3(0.20, 0.205, 0.22), vec3(0.13, 0.135, 0.155), uMoon);
+            waterCol = mix(waterCol, farSwellCol, clamp(farRidge * 0.50, 0.0, 0.52));
+
+            // Organic surface normal from 3-tap forward fBm gradient + moving roller slopes + fine capillary shimmer
             float eps = 0.26;
             vec2 wGradP = vec2(wp.x * 0.35 + uTime * 0.06, wp.y * 0.45 + uTime * 0.16);
             float s0 = fbmWater(wGradP);
@@ -870,14 +948,21 @@ export function mountSandScene(
             float fine1 = valueNoise(wp * 2.8 + vec2(uTime * 0.18, uTime * 0.34));
             float fine2 = valueNoise(wp * 5.6 - vec2(uTime * 0.22, -uTime * 0.26));
             vec3 Nw = normalize(vec3(
-              sX * 0.92 + (fine1 - 0.5) * 0.10,
+              sX * 0.94 + (fine1 - 0.5) * 0.10,
               1.0,
-              sZ * 0.92 + (fine2 - 0.5) * 0.10
+              sZ * 0.94 + rollerSlope + (fine2 - 0.5) * 0.10
             ));
-            float wFresnel = pow(1.0 - max(dot(Nw, V), 0.0), 3.4);
-            float wSpec = pow(max(dot(Nw, H), 0.0), 54.0);
-            waterCol = mix(waterCol, skyRefl * 0.42, wFresnel * 0.28);
-            waterCol += sunCol * wSpec * mix(0.44, 0.40, uMoon);
+            float wFresnel = pow(1.0 - max(dot(Nw, V), 0.0), 3.2);
+            float wSpec = pow(max(dot(Nw, H), 0.0), 48.0);
+            waterCol = mix(waterCol, skyRefl * 0.45, wFresnel * 0.30);
+            waterCol += sunCol * wSpec * mix(0.48, 0.42, uMoon);
+
+            // Thin, delicate pale-silver foam trace along the 1–3 moving rollers
+            float wispTex = valueNoise(wp * 3.0 + vec2(0.0, uTime * 0.25)) * 0.6
+                          + valueNoise(wp * 8.0 - vec2(uTime * 0.12, 0.0)) * 0.4;
+            float thinFoam = rollerFoam * smoothstep(0.28, 0.78, wispTex) * smoothstep(0.45, 1.4, seaDist);
+            vec3 rollerCol = mix(vec3(0.84, 0.84, 0.84), vec3(0.56, 0.58, 0.64), uMoon);
+            waterCol = mix(waterCol, rollerCol, clamp(thinFoam * 0.44, 0.0, 0.52));
 
             // Rich ink ocean opacity with soft translucent shoreline edge
             float waterAlpha = seaWater * mix(0.68, 0.98, smoothstep(0.08, 2.8, seaDist));
@@ -1026,8 +1111,86 @@ export function mountSandScene(
             vec3 waterCol = mix(shallowCol, midSeaCol, smoothstep(0.2, 4.5, depthWarp));
             waterCol = mix(waterCol, deepSeaCol, smoothstep(4.0, 14.0, depthWarp));
 
-            vec3 crestTint = mix(vec3(0.22, 0.22, 0.23), vec3(0.16, 0.16, 0.18), uMoon);
-            waterCol = mix(waterCol, crestTint, smoothstep(0.46, 0.78, organicSwell) * 0.24 * smoothstep(0.3, 2.5, seaDist));
+            vec3 crestTint = mix(vec3(0.24, 0.24, 0.25), vec3(0.18, 0.18, 0.20), uMoon);
+            waterCol = mix(waterCol, crestTint, smoothstep(0.45, 0.78, organicSwell) * 0.28 * smoothstep(0.3, 2.5, seaDist));
+
+            // 1–2 modest near-shore crests + 2 mid-ocean waves drifting naturally across the whole bay (not aimed at the text)
+            float waveWarp = (swellA - 0.5) * 1.45 + (swellB - 0.5) * 0.55;
+            float openSeaDist = max(0.0, -wp.y - 10.0 + wp.x * 0.12);
+            float rollerFoam = 0.0;
+            float rollerSlope = 0.0;
+            for (int wi = 0; wi < 2; wi++) {
+              float fi = float(wi);
+              float period = wi == 0 ? 9.4 : 13.7;
+              float wSpan  = wi == 0 ? 15.5 : 19.0;
+              float rawPhase = (fi * 0.47 + 0.32) - (uTime / period);
+              float cycleId = floor(rawPhase);
+              float pauseFrac = hash12(vec2(cycleId * 3.7 + fi * 19.1, fi * 5.3 + 2.1)) * 0.24;
+              float prog = fract(rawPhase);
+              float wPos = (prog / max(0.5, 1.0 - pauseFrac)) * wSpan;
+              float rndX = hash12(vec2(cycleId + fi * 13.7, fi * 7.3 + 1.9));
+              float centerX = (rndX - 0.5) * 44.0;
+              float halfWidth = 2.0 + hash12(vec2(cycleId + 5.1, fi * 11.3)) * 2.2;
+              float waveAmp = 0.65 + hash12(vec2(cycleId + 9.4, fi * 17.2)) * 0.35;
+              float xEnv = exp(-pow((wp.x - centerX) / halfWidth, 2.0));
+              float localWarp = waveWarp + sin(wp.x * 0.14 + fi * 2.3 + cycleId) * 0.48;
+              float dSigned = (mix(seaDist, openSeaDist, 0.55) + localWarp) - wPos;
+              float dAbs = abs(dSigned);
+              float lifeMask = smoothstep(wSpan - 0.8, wSpan - 4.2, wPos) * smoothstep(0.25, 2.4, wPos);
+              float lateral = smoothstep(0.22, 0.72, valueNoise(vec2(wp.x * 0.25 + fi * 4.7, wPos * 0.09 + uTime * 0.05)));
+              float segMask = lifeMask * xEnv * waveAmp * (0.28 + 0.72 * lateral);
+              float crest = exp(-pow(dAbs / 0.21, 2.0)) * segMask;
+              float slope = (-dSigned * exp(-pow(dAbs / 0.68, 2.0))) * lifeMask * xEnv * waveAmp;
+              rollerFoam += crest;
+              rollerSlope += slope * 0.38;
+            }
+            // Two deeper open-ocean waves apparent when the user tilts/looks up toward the horizon
+            for (int di = 0; di < 2; di++) {
+              float df = float(di);
+              float dPeriod = di == 0 ? 16.5 : 22.7;
+              float dMin = 14.0;
+              float dMax = 58.0;
+              float dRaw = (df * 0.52 + 0.18) - (uTime / dPeriod);
+              float dCycle = floor(dRaw);
+              float dPos = dMin + fract(dRaw) * (dMax - dMin);
+              float dCenterX = (hash12(vec2(dCycle + df * 23.1, df * 9.7 + 4.3)) - 0.5) * 90.0;
+              float dHalfW = 8.5 + hash12(vec2(dCycle + 8.3, df * 14.9)) * 7.5;
+              float dEnv = exp(-pow((wp.x - dCenterX) / dHalfW, 2.0));
+              float dLocalWarp = waveWarp * 1.2 + sin(wp.x * 0.07 + df * 3.1 + dCycle) * 1.1;
+              float dSig = (openSeaDist + dLocalWarp) - dPos;
+              float dA = abs(dSig);
+              float dLife = smoothstep(dMax - 2.0, dMax - 12.0, dPos) * smoothstep(dMin + 1.0, dMin + 7.5, dPos);
+              float dLat = smoothstep(0.20, 0.72, valueNoise(vec2(wp.x * 0.11 + df * 6.3, dPos * 0.05 + uTime * 0.04)));
+              float dCrest = exp(-pow(dA / 0.46, 2.0)) * dLife * dEnv * (0.35 + 0.65 * dLat);
+              float dSlope = (-dSig * exp(-pow(dA / 1.45, 2.0))) * dLife * dEnv;
+              rollerFoam += dCrest * 0.85;
+              rollerSlope += dSlope * 0.54;
+            }
+            // Just 1–2 broad, localized distant swells way out toward the horizon (never straight lines across the ocean)
+            float farRidge = 0.0;
+            float farSlope = 0.0;
+            for (int fi2 = 0; fi2 < 2; fi2++) {
+              float ff = float(fi2);
+              float fPeriod = fi2 == 0 ? 29.0 : 41.0;
+              float fMin = 42.0;
+              float fMax = 155.0;
+              float fRaw = (ff * 0.54 + 0.22) - (uTime / fPeriod);
+              float fCycle = floor(fRaw);
+              float fPos = fMin + fract(fRaw) * (fMax - fMin);
+              float fCenterX = (hash12(vec2(fCycle + ff * 31.3, ff * 13.1 + 7.7)) - 0.5) * 150.0;
+              float fHalfW = 20.0 + hash12(vec2(fCycle + 12.7, ff * 19.3)) * 16.0;
+              float fEnv = exp(-pow((wp.x - fCenterX) / fHalfW, 2.0));
+              float fCurve = (swellA - 0.5) * 4.5 + sin(wp.x * 0.045 + ff * 2.7 + fCycle) * 2.8;
+              float fSig = (openSeaDist + fCurve) - fPos;
+              float fA = abs(fSig);
+              float fLife = smoothstep(fMax - 5.0, fMax - 28.0, fPos) * smoothstep(fMin + 3.0, fMin + 22.0, fPos);
+              float fBody = exp(-pow(fA / 3.2, 2.0)) * fLife * fEnv;
+              farRidge += fBody;
+              farSlope += (-fSig * exp(-pow(fA / 4.2, 2.0))) * fLife * fEnv * 0.22;
+            }
+            rollerSlope += farSlope;
+            vec3 farSwellCol = mix(vec3(0.20, 0.205, 0.22), vec3(0.13, 0.135, 0.155), uMoon);
+            waterCol = mix(waterCol, farSwellCol, clamp(farRidge * 0.50, 0.0, 0.52));
 
             float eps = 0.26;
             vec2 wGradP = vec2(wp.x * 0.35 + uTime * 0.06, wp.y * 0.45 + uTime * 0.16);
@@ -1037,14 +1200,20 @@ export function mountSandScene(
             float fine1 = valueNoise(wp * 2.8 + vec2(uTime * 0.18, uTime * 0.34));
             float fine2 = valueNoise(wp * 5.6 - vec2(uTime * 0.22, -uTime * 0.26));
             vec3 Nw = normalize(vec3(
-              sX * 0.92 + (fine1 - 0.5) * 0.10,
+              sX * 0.94 + (fine1 - 0.5) * 0.10,
               1.0,
-              sZ * 0.92 + (fine2 - 0.5) * 0.10
+              sZ * 0.94 + rollerSlope + (fine2 - 0.5) * 0.10
             ));
-            float wFresnel = pow(1.0 - max(dot(Nw, V), 0.0), 3.4);
-            float wSpec = pow(max(dot(Nw, H), 0.0), 54.0);
-            waterCol = mix(waterCol, skyRefl * 0.42, wFresnel * 0.28);
-            waterCol += sunCol * wSpec * mix(0.44, 0.40, uMoon);
+            float wFresnel = pow(1.0 - max(dot(Nw, V), 0.0), 3.2);
+            float wSpec = pow(max(dot(Nw, H), 0.0), 48.0);
+            waterCol = mix(waterCol, skyRefl * 0.45, wFresnel * 0.30);
+            waterCol += sunCol * wSpec * mix(0.48, 0.42, uMoon);
+
+            float wispTex = valueNoise(wp * 3.0 + vec2(0.0, uTime * 0.25)) * 0.6
+                          + valueNoise(wp * 8.0 - vec2(uTime * 0.12, 0.0)) * 0.4;
+            float thinFoam = rollerFoam * smoothstep(0.28, 0.78, wispTex) * smoothstep(0.45, 1.4, seaDist);
+            vec3 rollerCol = mix(vec3(0.84, 0.84, 0.84), vec3(0.56, 0.58, 0.64), uMoon);
+            waterCol = mix(waterCol, rollerCol, clamp(thinFoam * 0.44, 0.0, 0.52));
 
             float waterAlpha = seaWater * mix(0.68, 0.98, smoothstep(0.08, 2.8, seaDist));
             col = mix(col, waterCol, waterAlpha);
