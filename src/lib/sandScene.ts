@@ -92,25 +92,30 @@ export function mountSandScene(
     };
 
     // ---- 1. Dusk Coastal Sky Dome ----
+    // Single shared celestial light direction so the sky orb, ocean specular reflection,
+    // wet sand sheen, and driftwood shadows all line up to the exact same light source.
+    const celestialDir = new THREE.Vector3(-0.913, 0.326, -0.245).normalize();
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
         uMoon: { value: 0.0 },
-        uTime: { value: 0.0 }
+        uTime: { value: 0.0 },
+        uLightDir: { value: celestialDir }
       },
       vertexShader: `
-        varying vec3 vDir;
+        varying vec3 vWorldPos;
         void main() {
           vec4 wp = modelMatrix * vec4(position, 1.0);
-          vDir = normalize(wp.xyz);
+          vWorldPos = wp.xyz;
           gl_Position = projectionMatrix * viewMatrix * wp;
         }
       `,
       fragmentShader: `
-        varying vec3 vDir;
+        varying vec3 vWorldPos;
         uniform float uMoon;
         uniform float uTime;
+        uniform vec3 uLightDir;
         float hash3(vec3 p) {
           return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
         }
@@ -141,6 +146,7 @@ export function mountSandScene(
           return v;
         }
         void main() {
+          vec3 vDir = normalize(vWorldPos - cameraPosition);
           float h = clamp(vDir.y, 0.0, 1.0);
           // Paper & Ink: dry, toothy warm paper-gray sky matching the granular sand
           vec3 duskHor = vec3(0.93, 0.93, 0.922);
@@ -213,8 +219,8 @@ export function mountSandScene(
           }
 
           // Monochrome Celestial Orb: stark black-ink sun in Paper & Ink, glowing white moon in Night Ink
-          // Placed 75 deg to the left of straight-ahead (-Z) and ~19 deg above the horizon
-          vec3 orbDir = normalize(vec3(-0.913, 0.326, -0.245));
+          // Driven by the exact same shared uLightDir used by the ocean and sand shaders
+          vec3 orbDir = normalize(uLightDir);
           float orbDot = dot(normalize(vDir), orbDir);
           float orbAng = acos(clamp(orbDot, -1.0, 1.0));
           float orbRadius = 0.048;
@@ -631,7 +637,7 @@ export function mountSandScene(
         uMoon:       { value: 0.0 },
         uTideOffset: { value: 0.0 },
         uWetReach:   { value: 0.0 },
-        uLightDir:   { value: new THREE.Vector3(-0.78, 0.42, -0.46).normalize() }
+        uLightDir:   { value: celestialDir }
       },
       vertexShader: `
         uniform sampler2D uHeightTex;
@@ -1242,7 +1248,7 @@ export function mountSandScene(
 
     // ---- 3b. Monochrome Weathered Driftwood Stakes & Signs ----
     const propSunLight = new THREE.DirectionalLight(0xfafaf8, 1.80);
-    propSunLight.position.set(-18, 10, -11);
+    propSunLight.position.copy(celestialDir).multiplyScalar(24);
     scene.add(propSunLight);
     const propHemiLight = new THREE.HemisphereLight(0xe4e4e2, 0x363638, 0.88);
     scene.add(propHemiLight);
@@ -1755,6 +1761,9 @@ export function mountSandScene(
   if (urlParams.get('tilt') === '1') {
     camera.position.set(0.0, 5.2, 8.5);
     controls.target.set(0.0, 0.8, -14.0);
+  } else if (urlParams.get('tilt') === 'moon') {
+    camera.position.set(14.0, 2.6, 4.5);
+    controls.target.set(-12.0, 4.2, -5.0);
   }
   const autoOpen = urlParams.get('open');
   if (autoOpen) {
