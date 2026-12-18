@@ -16,6 +16,7 @@ export interface SandSceneCallbacks {
   onHintChange: (hint: string) => void;
   onTideChange: (rising: boolean) => void;
   onMoonChange: (moon: boolean) => void;
+  onConstellationsChange?: (visible: boolean) => void;
   onResumeRequest: () => void;
 }
 
@@ -23,6 +24,7 @@ export interface SandSceneController {
   setOrbitMode: (orbit: boolean) => void;
   triggerTide: () => void;
   setMoonMode: (moon: boolean) => void;
+  setConstellationsVisible: (visible: boolean) => void;
   openSection: (sectionId: string) => void;
   selectChild: (childId: string) => void;
   collapseBackToShore: () => void;
@@ -245,8 +247,24 @@ export function mountSandScene(
     scene.add(new THREE.Mesh(new THREE.SphereGeometry(240, 32, 20), skyMat));
 
     // Real December New York City constellations (J2000 RA/Dec -> Alt/Az at 40.71° N, South = -Z)
-    const { points: constellationPoints, material: constellationMat } = createNYCConstellationField(232);
+    const {
+      points: constellationPoints,
+      material: constellationMat,
+      lines: constellationLines,
+      lineMaterial: constellationLineMat,
+      labels: constellationLabels,
+    } = createNYCConstellationField(232);
     scene.add(constellationPoints);
+    scene.add(constellationLines);
+
+    const constellationLabelEls = constellationLabels.map((lbl) => {
+      const el = document.createElement('span');
+      el.className = 'constellation-label';
+      el.textContent = lbl.name;
+      el.style.display = 'none';
+      labelsLayer.appendChild(el);
+      return { lbl, el };
+    });
 
     // ---- 2. Live 256x256 Granular Sand Heightfield Engine ----
     const GRID = 256;
@@ -1291,7 +1309,13 @@ export function mountSandScene(
     // ---- 3c. 3D Weathered Wooden Picket Signs Stuck Into Sandcastle Turrets ----
     const signGroup = new THREE.Group();
     scene.add(signGroup);
-    let castleSigns = []; // { grp, board, ch, color, parentLabel, wx, wz, targetY, collapseTiltX, collapseTiltZ }
+    let castleSigns = []; // { grp, board, ch, color, parentLabel, wx, wz, targetY, collapseTiltX, collapseTiltZ, hitEl }
+
+    function clearSignHitButtons() {
+      for (const s of castleSigns) {
+        if (s.hitEl && s.hitEl.parentElement) s.hitEl.parentElement.removeChild(s.hitEl);
+      }
+    }
 
     function makeWoodenSignMaps(label, accentHex, isActive = false, seed = 1) {
       const W = 512, H = 192;
@@ -1423,9 +1447,9 @@ export function mountSandScene(
     }
 
     function clearCastleSigns() {
+      clearSignHitButtons();
       while (signGroup.children.length > 0) signGroup.remove(signGroup.children[0]);
       castleSigns = [];
-      activeChildId = null;
       activeChildId = null;
       callbacks.onCardSelect(null);
     }
@@ -1466,6 +1490,21 @@ export function mountSandScene(
         grp.scale.setScalar(0.01);
         signGroup.add(grp);
 
+        // Invisible keyboard-accessible button synced over each 3D wooden sign
+        const hitEl = document.createElement('button');
+        hitEl.type = 'button';
+        hitEl.className = 'sign-hit';
+        hitEl.textContent = ch.label;
+        hitEl.setAttribute('aria-label', `Inspect ${ch.label} in ${sec.label}`);
+        hitEl.style.display = 'none';
+        hitEl.onclick = (e) => {
+          e.stopPropagation();
+          hasClickedCastleSign = true;
+          signArrowHintEl.classList.remove('visible');
+          showChildCard(ch, sec.color, sec.label);
+        };
+        labelsLayer.appendChild(hitEl);
+
         castleSigns.push({
           grp,
           board,
@@ -1477,7 +1516,8 @@ export function mountSandScene(
           wz,
           targetY: turretTopY,
           collapseTiltX: (idx % 2 === 0 ? 0.55 : -0.45),
-          collapseTiltZ: (idx % 3 === 0 ? -0.65 : 0.6)
+          collapseTiltZ: (idx % 3 === 0 ? -0.65 : 0.6),
+          hitEl
         });
       });
     }
@@ -1488,8 +1528,30 @@ export function mountSandScene(
   let castleState: 'idle' | 'rising' | 'built' | 'collapsing' = 'idle';
   let castleProgress = 0.0;
   let moonMode = false;
+  let showConstellations = false;
+  let constellationFade = 0.0;
   let orbitHandMode = true;
+  let hasClickedSandWord = false;
+  let hasClickedCastleSign = false;
   host.style.cursor = 'grab';
+
+  // One-time delicate swirling white ink arrow hints (auto-dismissed after first click)
+  function makeSwirlArrowHint(caption: string, extraClass: string) {
+    const wrap = document.createElement('div');
+    wrap.className = `swirl-hint ${extraClass}`;
+    wrap.setAttribute('aria-hidden', 'true');
+    wrap.innerHTML = `
+      <span class="swirl-hint-text">${caption}</span>
+      <svg class="swirl-hint-svg" viewBox="0 0 84 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path class="swirl-path" d="M12 10 C34 4, 54 14, 48 30 C43 42, 28 38, 32 27 C36 17, 56 22, 64 46" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path class="swirl-head" d="M56 41 L65 49 L71 39" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    `;
+    labelsLayer.appendChild(wrap);
+    return wrap;
+  }
+  const sandArrowHintEl = makeSwirlArrowHint('CLICK TEXT IN SAND', 'sand-arrow-hint');
+  const signArrowHintEl = makeSwirlArrowHint('CLICK A SIGN', 'sign-arrow-hint');
 
   let camAnim: {
     sPos: THREE.Vector3;
@@ -1599,6 +1661,12 @@ export function mountSandScene(
 
   function buildSectionCastle(sec: PortfolioSection) {
     if (activeSection && activeSection.id === sec.id && castleState !== 'collapsing') return;
+    hasClickedSandWord = true;
+    sandArrowHintEl.classList.remove('visible');
+    if (showConstellations) {
+      showConstellations = false;
+      callbacks.onConstellationsChange?.(false);
+    }
     if (activeSection && activeSection.id !== sec.id) {
       sinkingSection = activeSection;
       spawnSandGrains(sinkingSection.pos.x, 1.4, sinkingSection.pos.z, 90, 2.2);
@@ -1766,7 +1834,11 @@ export function mountSandScene(
         if (signHits.length > 0) {
           const si = signHits[0].object.userData.signIndex;
           const s = castleSigns[si];
-          if (s) showChildCard(s.ch, s.color, s.parentLabel);
+          if (s) {
+            hasClickedCastleSign = true;
+            signArrowHintEl.classList.remove('visible');
+            showChildCard(s.ch, s.color, s.parentLabel);
+          }
         }
       }
     }
@@ -1829,10 +1901,25 @@ export function mountSandScene(
     controls.target.set(0.0, 0.8, -14.0);
   } else if (urlParams.get('tilt') === 'sky') {
     camera.position.set(0.0, 2.5, 8.5);
-    controls.target.set(0.0, 14.5, -14.0);
+    controls.target.set(4.5, 22.0, -14.0);
   } else if (urlParams.get('tilt') === 'moon') {
     camera.position.set(14.0, 2.6, 4.5);
     controls.target.set(-12.0, 4.2, -5.0);
+  }
+  if (urlParams.get('constellations') === '1') {
+    moonMode = true;
+    showConstellations = true;
+    constellationFade = 1.0;
+    sandMat.uniforms.uMoon.value = 1.0;
+    skyMat.uniforms.uMoon.value = 1.0;
+    constellationMat.uniforms.uMoon.value = 1.0;
+    constellationLineMat.opacity = 0.30;
+    constellationLines.visible = true;
+    wordEls.forEach(({ el }) => el.classList.add('moonlit'));
+    callbacks.onMoonChange(true);
+    callbacks.onConstellationsChange?.(true);
+    camera.position.set(0.0, 2.5, 8.5);
+    controls.target.set(4.5, 22.0, -14.0);
   }
   const autoOpen = urlParams.get('open');
   if (autoOpen) {
@@ -1902,6 +1989,7 @@ export function mountSandScene(
       hasCarveActivity ||
       hasActiveGrains ||
       Math.abs((moonMode ? 1.0 : 0.0) - sandMat.uniforms.uMoon.value) > 0.005 ||
+      Math.abs((showConstellations && moonMode ? 1.0 : 0.0) - constellationFade) > 0.005 ||
       now - lastActiveAt < 1400;
 
     // 60fps during interaction/motion, 24fps while idle so laptop fans stay quiet
@@ -1921,6 +2009,11 @@ export function mountSandScene(
     sandMat.uniforms.uMoon.value += (targetMoon - sandMat.uniforms.uMoon.value) * Math.min(1, dt * 3.0);
     skyMat.uniforms.uMoon.value = sandMat.uniforms.uMoon.value;
     constellationMat.uniforms.uMoon.value = sandMat.uniforms.uMoon.value;
+
+    const targetConst = showConstellations && moonMode ? 1.0 : 0.0;
+    constellationFade += (targetConst - constellationFade) * Math.min(1, dt * 3.5);
+    constellationLines.visible = constellationFade > 0.01;
+    constellationLineMat.opacity = constellationFade * 0.30;
 
     const mVal = sandMat.uniforms.uMoon.value;
     propSunLight.color.setRGB(0.98 - mVal * 0.16, 0.98 - mVal * 0.15, 0.97 - mVal * 0.12);
@@ -2210,6 +2303,109 @@ export function mountSandScene(
       }
     });
 
+    // Project constellation labels when explicit Constellations overlay is active
+    const cLabelAlpha = constellationFade * sandMat.uniforms.uMoon.value;
+    for (let i = 0; i < constellationLabelEls.length; i++) {
+      const { lbl, el } = constellationLabelEls[i];
+      if (cLabelAlpha < 0.03) {
+        if (el.style.display !== 'none') el.style.display = 'none';
+        continue;
+      }
+      proj.copy(lbl.pos).project(camera);
+      if (proj.z < 1 && proj.x > -0.96 && proj.x < 0.96 && proj.y > -0.90 && proj.y < 0.94) {
+        el.style.left = `${(proj.x * 0.5 + 0.5) * vw}px`;
+        el.style.top = `${(-proj.y * 0.5 + 0.5) * vh}px`;
+        el.style.opacity = `${(cLabelAlpha * 0.72).toFixed(3)}`;
+        el.style.display = 'block';
+      } else {
+        el.style.display = 'none';
+      }
+    }
+
+    // Project invisible keyboard-accessible buttons over each active 3D wooden sign
+    const signBox = new THREE.Box3();
+    const signPt = new THREE.Vector3();
+    const showSignHits = castleSigns.length > 0 && castleState === 'built';
+    for (let i = 0; i < castleSigns.length; i++) {
+      const s = castleSigns[i];
+      if (!s.hitEl) continue;
+      if (!showSignHits) {
+        if (s.hitEl.style.display !== 'none') {
+          s.hitEl.style.display = 'none';
+          s.hitEl.disabled = true;
+        }
+        continue;
+      }
+      signBox.setFromObject(s.board);
+      let sMinX = Infinity, sMaxX = -Infinity, sMinY = Infinity, sMaxY = -Infinity;
+      let sBehind = false;
+      for (let bx = 0; bx < 2; bx++) {
+        for (let by = 0; by < 2; by++) {
+          for (let bz = 0; bz < 2; bz++) {
+            signPt.set(
+              bx ? signBox.max.x : signBox.min.x,
+              by ? signBox.max.y : signBox.min.y,
+              bz ? signBox.max.z : signBox.min.z
+            ).project(camera);
+            if (signPt.z >= 1) { sBehind = true; break; }
+            const sx = (signPt.x * 0.5 + 0.5) * vw;
+            const sy = (-signPt.y * 0.5 + 0.5) * vh;
+            if (sx < sMinX) sMinX = sx;
+            if (sx > sMaxX) sMaxX = sx;
+            if (sy < sMinY) sMinY = sy;
+            if (sy > sMaxY) sMaxY = sy;
+          }
+          if (sBehind) break;
+        }
+        if (sBehind) break;
+      }
+      if (!sBehind && sMaxX > 0 && sMinX < vw && sMaxY > 0 && sMinY < vh) {
+        const sw = Math.max(36, sMaxX - sMinX);
+        const sh = Math.max(24, sMaxY - sMinY);
+        s.hitEl.style.left = `${sMinX}px`;
+        s.hitEl.style.top = `${sMinY}px`;
+        s.hitEl.style.width = `${sw}px`;
+        s.hitEl.style.height = `${sh}px`;
+        s.hitEl.style.display = 'block';
+        s.hitEl.disabled = false;
+        s.hitEl.setAttribute('aria-pressed', activeChildId === s.ch.id ? 'true' : 'false');
+      } else {
+        s.hitEl.style.display = 'none';
+        s.hitEl.disabled = true;
+      }
+    }
+
+    // Position one-time swirling white ink arrow hints
+    if (!hasClickedSandWord && castleState === 'idle' && !tideActive && !showConstellations && controls.target.y < 3.0) {
+      const targetSec = SECTIONS.find((s) => s.id === 'projects') || SECTIONS[0];
+      const hSec = sampleHeight(targetSec.pos.x, targetSec.pos.z) + 0.05;
+      proj.set(targetSec.pos.x, hSec, targetSec.pos.z).project(camera);
+      if (proj.z < 1 && proj.x > -0.85 && proj.x < 0.85 && proj.y > -0.85 && proj.y < 0.85) {
+        sandArrowHintEl.style.left = `${(proj.x * 0.5 + 0.5) * vw - 52}px`;
+        sandArrowHintEl.style.top = `${(-proj.y * 0.5 + 0.5) * vh - 68}px`;
+        sandArrowHintEl.classList.add('visible');
+      } else {
+        sandArrowHintEl.classList.remove('visible');
+      }
+    } else {
+      sandArrowHintEl.classList.remove('visible');
+    }
+
+    if (!hasClickedCastleSign && castleState === 'built' && castleSigns.length > 0 && !showConstellations) {
+      const hintSign = castleSigns.length > 1 ? castleSigns[1] : castleSigns[0];
+      const hGround = sampleHeight(hintSign.wx, hintSign.wz);
+      proj.set(hintSign.wx, hGround + 0.72, hintSign.wz).project(camera);
+      if (proj.z < 1 && proj.x > -0.85 && proj.x < 0.85 && proj.y > -0.85 && proj.y < 0.85) {
+        signArrowHintEl.style.left = `${(proj.x * 0.5 + 0.5) * vw - 58}px`;
+        signArrowHintEl.style.top = `${(-proj.y * 0.5 + 0.5) * vh - 66}px`;
+        signArrowHintEl.classList.add('visible');
+      } else {
+        signArrowHintEl.classList.remove('visible');
+      }
+    } else {
+      signArrowHintEl.classList.remove('visible');
+    }
+
     renderer.render(scene, camera);
   }
   animate();
@@ -2227,6 +2423,48 @@ export function mountSandScene(
     setMoonMode(moon: boolean) {
       moonMode = moon;
       wordEls.forEach(({ el }) => el.classList.toggle('moonlit', moonMode));
+      if (!moonMode && showConstellations) {
+        showConstellations = false;
+        callbacks.onConstellationsChange?.(false);
+        if (!activeSection && controls.target.y > 4.0) {
+          flyTo(HOME_CAM, HOME_TARGET);
+        }
+      }
+    },
+    setConstellationsVisible(visible: boolean) {
+      if (visible && !moonMode) {
+        moonMode = true;
+        wordEls.forEach(({ el }) => el.classList.add('moonlit'));
+        callbacks.onMoonChange(true);
+      }
+      showConstellations = visible;
+      callbacks.onConstellationsChange?.(visible);
+      markActive();
+      if (visible) {
+        // Gently tilt camera up toward Orion, Taurus, and Canis Major in the December New York sky
+        flyTo(new THREE.Vector3(0.0, 2.5, 8.5), new THREE.Vector3(4.5, 22.0, -14.0));
+        callbacks.onHintChange('DECEMBER NEW YORK SKY · DRAG TO ORBIT AROUND THE CONSTELLATIONS');
+      } else {
+        if (activeSection) {
+          const sec = activeSection;
+          const isShortLandscape = window.innerHeight <= 500 && window.innerWidth > window.innerHeight;
+          const camDest = isPortrait
+            ? new THREE.Vector3(sec.pos.x, 14.2, sec.pos.z + 13.5)
+            : isShortLandscape
+              ? new THREE.Vector3(sec.pos.x + 2.1, 8.2, sec.pos.z + 10.8)
+              : new THREE.Vector3(sec.pos.x + 1.35, 7.6, sec.pos.z + 8.6);
+          const lookDest = isPortrait
+            ? new THREE.Vector3(sec.pos.x, 1.2, sec.pos.z)
+            : isShortLandscape
+              ? new THREE.Vector3(sec.pos.x + 1.65, 1.35, sec.pos.z)
+              : new THREE.Vector3(sec.pos.x + 0.9, 1.45, sec.pos.z);
+          flyTo(camDest, lookDest);
+          callbacks.onHintChange(`${sec.label.toUpperCase()} CASTLE · CLICK ANY WOODEN SIGN TO INSPECT`);
+        } else {
+          flyTo(HOME_CAM, HOME_TARGET);
+          callbacks.onHintChange(DEFAULT_HINT);
+        }
+      }
     },
     openSection(sectionId: string) {
       const sec = SECTIONS.find((s) => s.id === sectionId);
@@ -2256,8 +2494,11 @@ export function mountSandScene(
       window.removeEventListener('resize', onResize);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
+      clearSignHitButtons();
       constellationPoints.geometry.dispose();
       constellationMat.dispose();
+      constellationLines.geometry.dispose();
+      constellationLineMat.dispose();
       controls.dispose();
       renderer.dispose();
       if (renderer.domElement.parentElement === host) {

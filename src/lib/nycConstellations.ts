@@ -176,13 +176,100 @@ function raDecToLocalVec(
   return new THREE.Vector3(x, y, z);
 }
 
+export interface ConstellationLabelAnchor {
+  name: string;
+  pos: THREE.Vector3;
+}
+
+const CONSTELLATION_EDGES: Array<[string, string]> = [
+  // Orion
+  ['Betelgeuse', 'Bellatrix'],
+  ['Betelgeuse', 'Meissa'],
+  ['Bellatrix', 'Meissa'],
+  ['Betelgeuse', 'Alnitak'],
+  ['Bellatrix', 'Mintaka'],
+  ['Mintaka', 'Alnilam'],
+  ['Alnilam', 'Alnitak'],
+  ['Mintaka', 'Rigel'],
+  ['Alnitak', 'Saiph'],
+  ['Rigel', 'Saiph'],
+  // Canis Major
+  ['Sirius', 'Mirzam'],
+  ['Sirius', 'Wezen'],
+  ['Wezen', 'Adhara'],
+  ['Wezen', 'Aludra'],
+  ['Adhara', 'Furud'],
+  // Taurus (V-shaped Hyades + horns)
+  ['Aldebaran', 'Hyadum I'],
+  ['Hyadum I', 'Hyadum II'],
+  ['Hyadum II', 'Ain'],
+  ['Aldebaran', 'Tianguan'],
+  ['Ain', 'Elnath'],
+  // Gemini
+  ['Castor', 'Pollux'],
+  ['Castor', 'Mebsuta'],
+  ['Mebsuta', 'Tejat'],
+  ['Tejat', 'Propus'],
+  ['Pollux', 'Wasat'],
+  ['Wasat', 'Alhena'],
+  ['Alhena', 'Alzirr'],
+  // Auriga (pentagon)
+  ['Capella', 'Menkalinan'],
+  ['Menkalinan', 'Mahasim'],
+  ['Mahasim', 'Elnath'],
+  ['Elnath', 'Hassaleh'],
+  ['Hassaleh', 'Almaaz'],
+  ['Almaaz', 'Capella'],
+  // Perseus
+  ['Mirfak', 'Gamma Persei'],
+  ['Mirfak', 'Delta Persei'],
+  ['Mirfak', 'Algol'],
+  ['Delta Persei', 'Adid Australis'],
+  ['Adid Australis', 'Atik'],
+  // Cassiopeia (iconic W)
+  ['Caph', 'Schedar'],
+  ['Schedar', 'Tsih'],
+  ['Tsih', 'Ruchbah'],
+  ['Ruchbah', 'Segin'],
+  // Ursa Major (Big Dipper)
+  ['Dubhe', 'Merak'],
+  ['Merak', 'Phecda'],
+  ['Phecda', 'Megrez'],
+  ['Megrez', 'Dubhe'],
+  ['Megrez', 'Alioth'],
+  ['Alioth', 'Mizar'],
+  ['Mizar', 'Alkaid'],
+  // Cygnus (Northern Cross)
+  ['Deneb', 'Sadr'],
+  ['Sadr', 'Gienah Cygni'],
+  ['Sadr', 'Fawaris'],
+];
+
+const CONSTELLATION_LABEL_SPECS: Array<{ name: string; stars: string[]; yOffset?: number }> = [
+  { name: 'ORION', stars: ['Betelgeuse', 'Rigel', 'Alnilam'], yOffset: 0.01 },
+  { name: 'TAURUS', stars: ['Aldebaran', 'Ain', 'Elnath'], yOffset: 0.02 },
+  { name: 'PLEIADES', stars: ['Alcyone', 'Atlas', 'Electra'], yOffset: 0.03 },
+  { name: 'CANIS MAJOR', stars: ['Sirius', 'Mirzam', 'Wezen'], yOffset: 0.01 },
+  { name: 'GEMINI', stars: ['Castor', 'Pollux', 'Wasat'], yOffset: 0.02 },
+  { name: 'AURIGA', stars: ['Capella', 'Menkalinan', 'Mahasim'], yOffset: 0.02 },
+  { name: 'PERSEUS', stars: ['Mirfak', 'Algol', 'Delta Persei'], yOffset: 0.02 },
+  { name: 'CASSIOPEIA', stars: ['Caph', 'Schedar', 'Tsih', 'Ruchbah', 'Segin'], yOffset: 0.03 },
+  { name: 'URSA MAJOR', stars: ['Dubhe', 'Merak', 'Alioth', 'Mizar'], yOffset: 0.02 },
+  { name: 'POLARIS', stars: ['Polaris'], yOffset: 0.025 },
+  { name: 'CYGNUS', stars: ['Deneb', 'Sadr', 'Gienah Cygni'], yOffset: 0.02 },
+];
+
 /**
  * Build a GPU-lightweight THREE.Points star dome containing real December NYC
- * constellations plus subtle faint field stars, designed for Night Ink mode.
+ * constellations plus subtle faint field stars, optional hairline silver
+ * constellation stick-figure lines, and label anchor vectors for Night Ink mode.
  */
 export function createNYCConstellationField(radius = 232): {
   points: THREE.Points;
   material: THREE.ShaderMaterial;
+  lines: THREE.LineSegments;
+  lineMaterial: THREE.LineBasicMaterial;
+  labels: ConstellationLabelAnchor[];
 } {
   const NYC_LAT = 40.7128;
   const DEC_EVENING_LST = 4.9; // ~10:30 PM EST on Dec 18 in New York
@@ -192,6 +279,7 @@ export function createNYCConstellationField(radius = 232): {
   const alphas: number[] = [];
   const phases: number[] = [];
   const tints: number[] = [];
+  const starPosByName = new Map<string, THREE.Vector3>();
 
   // 1. Real catalog stars above the horizon
   for (let i = 0; i < NYC_WINTER_STARS.length; i++) {
@@ -199,7 +287,9 @@ export function createNYCConstellationField(radius = 232): {
     const dir = raDecToLocalVec(s.raHours, s.decDeg, NYC_LAT, DEC_EVENING_LST);
     if (dir.y < 0.025) continue; // below horizon
 
-    positions.push(dir.x * radius, dir.y * radius, dir.z * radius);
+    const worldPos = dir.clone().multiplyScalar(radius);
+    starPosByName.set(s.name, worldPos);
+    positions.push(worldPos.x, worldPos.y, worldPos.z);
 
     // Accurate visual magnitude scaling: Sirius (-1.46) & Rigel/Capella/Betelgeuse pop cleanly,
     // Belt stars (~1.7-2.2) & Cassiopeia (~2.2-3.4) read clearly, Pleiades (~2.9-4.3) cluster softly.
@@ -300,5 +390,46 @@ export function createNYCConstellationField(radius = 232): {
 
   const points = new THREE.Points(geometry, material);
   points.frustumCulled = false;
-  return { points, material };
+
+  // 3. Delicate hairline silver constellation stick-figure lines
+  const linePositions: number[] = [];
+  for (const [aName, bName] of CONSTELLATION_EDGES) {
+    const a = starPosByName.get(aName);
+    const b = starPosByName.get(bName);
+    if (!a || !b) continue;
+    linePositions.push(a.x, a.y, a.z, b.x, b.y, b.z);
+  }
+  const lineGeometry = new THREE.BufferGeometry();
+  lineGeometry.setAttribute('position', new THREE.Float32BufferAttribute(linePositions, 3));
+  const lineMaterial = new THREE.LineBasicMaterial({
+    color: 0xdbe2f0,
+    transparent: true,
+    opacity: 0.0,
+    depthWrite: false,
+  });
+  const lines = new THREE.LineSegments(lineGeometry, lineMaterial);
+  lines.frustumCulled = false;
+  lines.visible = false;
+
+  // 4. Label anchor positions for each visible constellation
+  const labels: ConstellationLabelAnchor[] = [];
+  for (const spec of CONSTELLATION_LABEL_SPECS) {
+    const sum = new THREE.Vector3();
+    let count = 0;
+    for (const sName of spec.stars) {
+      const p = starPosByName.get(sName);
+      if (p) {
+        sum.add(p);
+        count++;
+      }
+    }
+    if (count > 0) {
+      const center = sum.divideScalar(count).normalize();
+      if (spec.yOffset) center.y = Math.min(0.98, center.y + spec.yOffset);
+      center.normalize().multiplyScalar(radius);
+      labels.push({ name: spec.name, pos: center });
+    }
+  }
+
+  return { points, material, lines, lineMaterial, labels };
 }
