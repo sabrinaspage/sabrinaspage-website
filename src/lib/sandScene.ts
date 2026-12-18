@@ -1663,10 +1663,6 @@ export function mountSandScene(
     if (activeSection && activeSection.id === sec.id && castleState !== 'collapsing') return;
     hasClickedSandWord = true;
     sandArrowHintEl.classList.remove('visible');
-    if (showConstellations) {
-      showConstellations = false;
-      callbacks.onConstellationsChange?.(false);
-    }
     if (activeSection && activeSection.id !== sec.id) {
       sinkingSection = activeSection;
       spawnSandGrains(sinkingSection.pos.x, 1.4, sinkingSection.pos.z, 90, 2.2);
@@ -2426,9 +2422,6 @@ export function mountSandScene(
       if (!moonMode && showConstellations) {
         showConstellations = false;
         callbacks.onConstellationsChange?.(false);
-        if (!activeSection && controls.target.y > 4.0) {
-          flyTo(HOME_CAM, HOME_TARGET);
-        }
       }
     },
     setConstellationsVisible(visible: boolean) {
@@ -2441,29 +2434,11 @@ export function mountSandScene(
       callbacks.onConstellationsChange?.(visible);
       markActive();
       if (visible) {
-        // Gently tilt camera up toward Orion, Taurus, and Canis Major in the December New York sky
-        flyTo(new THREE.Vector3(0.0, 2.5, 8.5), new THREE.Vector3(4.5, 22.0, -14.0));
-        callbacks.onHintChange('DECEMBER NEW YORK SKY · DRAG TO ORBIT AROUND THE CONSTELLATIONS');
+        callbacks.onHintChange('DECEMBER NEW YORK CONSTELLATIONS ON · DRAG TO TILT UP AT THE SKY');
+      } else if (activeSection) {
+        callbacks.onHintChange(`${activeSection.label.toUpperCase()} CASTLE · CLICK ANY WOODEN SIGN TO INSPECT`);
       } else {
-        if (activeSection) {
-          const sec = activeSection;
-          const isShortLandscape = window.innerHeight <= 500 && window.innerWidth > window.innerHeight;
-          const camDest = isPortrait
-            ? new THREE.Vector3(sec.pos.x, 14.2, sec.pos.z + 13.5)
-            : isShortLandscape
-              ? new THREE.Vector3(sec.pos.x + 2.1, 8.2, sec.pos.z + 10.8)
-              : new THREE.Vector3(sec.pos.x + 1.35, 7.6, sec.pos.z + 8.6);
-          const lookDest = isPortrait
-            ? new THREE.Vector3(sec.pos.x, 1.2, sec.pos.z)
-            : isShortLandscape
-              ? new THREE.Vector3(sec.pos.x + 1.65, 1.35, sec.pos.z)
-              : new THREE.Vector3(sec.pos.x + 0.9, 1.45, sec.pos.z);
-          flyTo(camDest, lookDest);
-          callbacks.onHintChange(`${sec.label.toUpperCase()} CASTLE · CLICK ANY WOODEN SIGN TO INSPECT`);
-        } else {
-          flyTo(HOME_CAM, HOME_TARGET);
-          callbacks.onHintChange(DEFAULT_HINT);
-        }
+        callbacks.onHintChange(DEFAULT_HINT);
       }
     },
     openSection(sectionId: string) {
