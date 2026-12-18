@@ -358,7 +358,6 @@ html, body {
 .swirl-hint.visible {
   opacity: 0.92;
   transform: translateY(0);
-  animation: swirlFloat 2.8s ease-in-out infinite;
 }
 
 .swirl-hint-text {
@@ -375,11 +374,6 @@ html, body {
   width: 68px;
   height: 52px;
   overflow: visible;
-}
-
-@keyframes swirlFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
 }
 
 /* Turret / child item pins on a built sandcastle */
