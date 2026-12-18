@@ -66,8 +66,8 @@ export function mountSandScene(
       : new THREE.Vector3(0.0, 0.2, 0.0);
     camera.position.copy(HOME_CAM);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.35 : 2));
+    const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'default' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.25 : 1.5));
     renderer.setSize(window.innerWidth, window.innerHeight);
     host.appendChild(renderer.domElement);
 
@@ -1788,9 +1788,58 @@ export function mountSandScene(
   const proj = new THREE.Vector3();
   const tmpCollapse = new Float32Array(GRID * GRID);
   let rafId = 0;
+  let lastRenderTime = 0;
+  let lastActiveAt = performance.now();
+  let hasCarveActivity = false;
+  let hasActiveGrains = false;
 
-  function animate() {
+  const markActive = () => {
+    lastActiveAt = performance.now();
+  };
+  controls.addEventListener('change', markActive);
+  renderer.domElement.addEventListener('pointerdown', markActive, { passive: true });
+  renderer.domElement.addEventListener('pointermove', markActive, { passive: true });
+  window.addEventListener('wheel', markActive, { passive: true });
+
+  const onVisibilityChange = () => {
+    if (document.hidden) {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    } else if (!rafId) {
+      clock.getDelta();
+      lastRenderTime = 0;
+      markActive();
+      rafId = requestAnimationFrame(animate);
+    }
+  };
+  document.addEventListener('visibilitychange', onVisibilityChange);
+
+  function animate(now = performance.now()) {
+    if (document.hidden) {
+      rafId = 0;
+      return;
+    }
     rafId = requestAnimationFrame(animate);
+
+    const isAnimating =
+      camAnim !== null ||
+      castleState === 'rising' ||
+      castleState === 'collapsing' ||
+      tideActive ||
+      hasCarveActivity ||
+      hasActiveGrains ||
+      Math.abs((moonMode ? 1.0 : 0.0) - sandMat.uniforms.uMoon.value) > 0.005 ||
+      now - lastActiveAt < 1400;
+
+    // 60fps during interaction/motion, 24fps while idle so laptop fans stay quiet
+    const minFrameMs = isAnimating ? 15.5 : 41.0;
+    if (lastRenderTime && now - lastRenderTime < minFrameMs) {
+      return;
+    }
+    lastRenderTime = now;
+
     const dt = Math.min(0.05, clock.getDelta());
     const t = clock.getElapsedTime();
 
@@ -1959,33 +2008,36 @@ export function mountSandScene(
     sandMat.uniforms.uWetReach.value = tideWetReach;
 
     let anyMelt = false;
-    const meltDecay = Math.max(0.0, 1.0 - dt * 0.22);
-    const meltBlur = Math.min(0.18, dt * 1.6);
-    const tideWashDecay = Math.max(0.0, 1.0 - dt * 4.2);
-    tmpCollapse.set(carveDelta);
-    for (let iz = 1; iz < GRID - 1; iz++) {
-      const wz = (0.5 - iz / (GRID - 1)) * WORLD_SIZE;
-      const approxShore = -12.8 + 1.0 + curTideOffset;
-      const underWater = wz < approxShore + 0.6;
-      for (let ix = 1; ix < GRID - 1; ix++) {
-        const k = idx(ix, iz);
-        const v = tmpCollapse[k];
-        if (Math.abs(v) > 0.0012) {
-          const avg =
-            (tmpCollapse[k - 1] + tmpCollapse[k + 1] + tmpCollapse[k - GRID] + tmpCollapse[k + GRID]) * 0.25;
-          const decay = underWater ? tideWashDecay : meltDecay;
-          const blur = underWater ? 0.32 : meltBlur;
-          const next = (v + (avg - v) * blur) * decay;
-          carveDelta[k] = Math.abs(next) < 0.0015 ? 0.0 : next;
+    if (heightDirty || hasCarveActivity || castleState === 'rising' || castleState === 'collapsing' || tideActive) {
+      const meltDecay = Math.max(0.0, 1.0 - dt * 0.22);
+      const meltBlur = Math.min(0.18, dt * 1.6);
+      const tideWashDecay = Math.max(0.0, 1.0 - dt * 4.2);
+      tmpCollapse.set(carveDelta);
+      for (let iz = 1; iz < GRID - 1; iz++) {
+        const wz = (0.5 - iz / (GRID - 1)) * WORLD_SIZE;
+        const approxShore = -12.8 + 1.0 + curTideOffset;
+        const underWater = wz < approxShore + 0.6;
+        for (let ix = 1; ix < GRID - 1; ix++) {
+          const k = idx(ix, iz);
+          const v = tmpCollapse[k];
+          if (Math.abs(v) > 0.0012) {
+            const avg =
+              (tmpCollapse[k - 1] + tmpCollapse[k + 1] + tmpCollapse[k - GRID] + tmpCollapse[k + GRID]) * 0.25;
+            const decay = underWater ? tideWashDecay : meltDecay;
+            const blur = underWater ? 0.32 : meltBlur;
+            const next = (v + (avg - v) * blur) * decay;
+            carveDelta[k] = Math.abs(next) < 0.0015 ? 0.0 : next;
+            anyMelt = true;
+          }
+        }
+      }
+      for (let i = 0; i < GRID * GRID; i++) {
+        if (disturbMask[i] > 0.002) {
+          disturbMask[i] = Math.max(0.0, disturbMask[i] - dt * 0.28);
           anyMelt = true;
         }
       }
-    }
-    for (let i = 0; i < GRID * GRID; i++) {
-      if (disturbMask[i] > 0.002) {
-        disturbMask[i] = Math.max(0.0, disturbMask[i] - dt * 0.28);
-        anyMelt = true;
-      }
+      hasCarveActivity = anyMelt;
     }
     if (heightDirty || anyMelt) uploadHeightTexture();
 
@@ -2005,6 +2057,7 @@ export function mountSandScene(
         grainsDirty = true;
       }
     }
+    hasActiveGrains = grainsDirty;
     if (grainsDirty) grainGeo.attributes.position.needsUpdate = true;
 
     if (camAnim) {
@@ -2071,6 +2124,11 @@ export function mountSandScene(
     },
     destroy() {
       cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      controls.removeEventListener('change', markActive);
+      renderer.domElement.removeEventListener('pointerdown', markActive);
+      renderer.domElement.removeEventListener('pointermove', markActive);
+      window.removeEventListener('wheel', markActive);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('pointerup', onPointerUp);
