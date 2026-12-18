@@ -30,8 +30,8 @@ export interface PortfolioSection {
 
 export const PORTFOLIO_META = {
   name: 'Sabrina Reyes',
-  roleLine: 'Software Engineer · NYC · Drawn in Sand',
-  resumeSub: 'Software Engineer 2 · New York, NY · sabrinaspage.com',
+  roleLine: 'Senior Software Engineer · NYC · Drawn in Sand',
+  resumeSub: 'Senior Software Engineer · New York, NY · sabrinaspage.com',
   siteTag: 'SABRINASPAGE.COM // SANDCASTLES',
 };
 
@@ -364,7 +364,7 @@ export const SECTIONS: PortfolioSection[] = [
 export function buildResumePlainText(sections: PortfolioSection[] = SECTIONS): string {
   const lines = [
     PORTFOLIO_META.name.toUpperCase(),
-    'Software Engineer 2 | New York, NY | sabrinaspage.com',
+    'Senior Software Engineer | New York, NY | sabrinaspage.com',
     '',
   ];
   const order = ['about', 'experience', 'projects', 'education', 'community'];
