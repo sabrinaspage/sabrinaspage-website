@@ -294,8 +294,8 @@ export function createNYCConstellationField(radius = 232): {
     // Accurate visual magnitude scaling: Sirius (-1.46) & Rigel/Capella/Betelgeuse pop cleanly,
     // Belt stars (~1.7-2.2) & Cassiopeia (~2.2-3.4) read clearly, Pleiades (~2.9-4.3) cluster softly.
     const magNorm = Math.max(0, Math.min(1, (4.6 - s.mag) / 6.0));
-    const size = 3.6 + Math.pow(magNorm, 1.35) * 8.4;
-    const alpha = 0.55 + Math.pow(magNorm, 0.85) * 0.45;
+    const size = 4.2 + Math.pow(magNorm, 1.35) * 8.6;
+    const alpha = 0.65 + Math.pow(magNorm, 0.85) * 0.35;
 
     sizes.push(size);
     alphas.push(alpha);
@@ -311,27 +311,50 @@ export function createNYCConstellationField(radius = 232): {
     tints.push(r, g, b);
   }
 
-  // 2. Deterministic subtle faint background field stars (mag ~4.8-5.8) so the sky feels deep
-  // without competing with the real constellations
+  // 2. Deterministic crisp background starfield across the upper hemisphere
+  // so Night Ink feels like a lush dark-shore sky while catalog constellations stay dominant
   let seed = 194611;
   const rnd = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  for (let i = 0; i < 220; i++) {
+  for (let i = 0; i < 950; i++) {
     const u = rnd();
     const v = rnd();
     const theta = u * Math.PI * 2;
-    const y = 0.04 + Math.pow(v, 0.82) * 0.96; // upper hemisphere only
+    const y = 0.02 + Math.pow(v, 0.78) * 0.98;
     const horiz = Math.sqrt(Math.max(0, 1 - y * y));
     const x = horiz * Math.cos(theta);
     const z = horiz * Math.sin(theta);
 
+    const sparkle = Math.pow(rnd(), 2.2);
     positions.push(x * radius, y * radius, z * radius);
-    sizes.push(1.35 + rnd() * 1.25);
-    alphas.push(0.18 + rnd() * 0.22);
+    sizes.push(1.45 + sparkle * 2.35);
+    alphas.push(0.24 + sparkle * 0.44);
     phases.push(rnd() * Math.PI * 2);
-    tints.push(0.92, 0.93, 0.96);
+    tints.push(0.92 + rnd() * 0.06, 0.93 + rnd() * 0.05, 0.96 + rnd() * 0.04);
+  }
+
+  // 3. Delicate winter Milky Way band sweeping through Cassiopeia -> Perseus -> Auriga -> Gemini/Orion -> Canis Major
+  const mwBasisU = new THREE.Vector3(0.42, 0.58, -0.70).normalize();
+  const mwBasisV = new THREE.Vector3(-0.76, 0.64, 0.12).normalize();
+  const mwNormal = new THREE.Vector3().crossVectors(mwBasisU, mwBasisV).normalize();
+  for (let i = 0; i < 420; i++) {
+    const ang = rnd() * Math.PI * 2;
+    const spread = (rnd() + rnd() + rnd() - 1.5) * 0.18;
+    const dir = new THREE.Vector3()
+      .addScaledVector(mwBasisU, Math.cos(ang))
+      .addScaledVector(mwBasisV, Math.sin(ang))
+      .addScaledVector(mwNormal, spread)
+      .normalize();
+    if (dir.y < 0.025) continue;
+
+    const sparkle = Math.pow(rnd(), 2.6);
+    positions.push(dir.x * radius, dir.y * radius, dir.z * radius);
+    sizes.push(1.15 + sparkle * 1.9);
+    alphas.push(0.16 + sparkle * 0.34);
+    phases.push(rnd() * Math.PI * 2);
+    tints.push(0.90, 0.92, 0.98);
   }
 
   const geometry = new THREE.BufferGeometry();
