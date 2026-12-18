@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import {
     PORTFOLIO_META,
     RESUME_SECTION_ORDER,
@@ -15,6 +15,10 @@
 
   let canvasHost: HTMLDivElement | undefined = $state();
   let labelsLayer: HTMLDivElement | undefined = $state();
+  let resumeBtn: HTMLButtonElement | undefined = $state();
+  let resumeSheet: HTMLDivElement | undefined = $state();
+  let resumeCloseBtn: HTMLButtonElement | undefined = $state();
+  let lastFocusedBeforeModal: HTMLElement | null = null;
 
   let activeSection = $state<PortfolioSection | null>(null);
   let selectedCard = $state<SelectedCardPayload | null>(null);
@@ -55,13 +59,34 @@
         moonMode = moon;
       },
       onResumeRequest: () => {
-        resumeOpen = true;
+        void openResumeModal();
       },
     });
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && resumeOpen) {
-        resumeOpen = false;
+        e.preventDefault();
+        closeResumeModal();
+        return;
+      }
+      if (e.key === 'Tab' && resumeOpen && resumeSheet) {
+        const focusables = Array.from(
+          resumeSheet.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => el.offsetParent !== null);
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first || !resumeSheet.contains(document.activeElement)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last || !resumeSheet.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -96,6 +121,28 @@
     controller?.clearSelectedSign();
   }
 
+  function handleSelectChild(childId: string) {
+    controller?.selectChild(childId);
+  }
+
+  async function openResumeModal() {
+    if (resumeOpen) return;
+    lastFocusedBeforeModal = (document.activeElement as HTMLElement) || resumeBtn || null;
+    resumeOpen = true;
+    await tick();
+    (resumeCloseBtn || resumeSheet)?.focus();
+  }
+
+  function closeResumeModal() {
+    if (!resumeOpen) return;
+    resumeOpen = false;
+    const target = lastFocusedBeforeModal && document.contains(lastFocusedBeforeModal)
+      ? lastFocusedBeforeModal
+      : resumeBtn;
+    lastFocusedBeforeModal = null;
+    requestAnimationFrame(() => target?.focus());
+  }
+
   async function copyResumeText() {
     try {
       await navigator.clipboard.writeText(buildResumePlainText(SECTIONS));
@@ -110,12 +157,13 @@
 </script>
 
 <div class:moonlit-root={moonMode}>
+<div class="scene-shell" inert={resumeOpen}>
 <div id="canvas-host" bind:this={canvasHost}></div>
 <div class="frame-chrome"></div>
 <div id="labels-layer" bind:this={labelsLayer}></div>
 
 <div class="top-bar">
-  <div>
+  <div class="top-left">
     {#if !activeSection}
       <div class="brand">
         <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -124,12 +172,26 @@
         <div class="sub">{PORTFOLIO_META.roleLine}</div>
       </div>
     {:else}
-      <button class="back-btn visible" onclick={handleCollapse}>← COLLAPSE BACK TO SHORE</button>
+      <button type="button" class="back-btn visible" onclick={handleCollapse}>← COLLAPSE BACK TO SHORE</button>
+      <div class="castle-sign-bar" role="group" aria-label={`${activeSection.label} entries`}>
+        {#each activeSection.children as child}
+          <button
+            type="button"
+            class="castle-sign-pill"
+            class:active={selectedCard?.child.id === child.id}
+            aria-pressed={selectedCard?.child.id === child.id}
+            onclick={() => handleSelectChild(child.id)}
+          >
+            {child.label}
+          </button>
+        {/each}
+      </div>
     {/if}
   </div>
 
   <div class="top-right">
     <button
+      type="button"
       class="hud-chip"
       class:active={orbitHandMode}
       onclick={toggleOrbitMode}
@@ -138,6 +200,7 @@
       {orbitHandMode ? 'HAND: ORBIT' : 'HAND: DRAG SAND'}
     </button>
     <button
+      type="button"
       class="hud-chip"
       class:active={tideRising}
       onclick={handleSendTide}
@@ -146,6 +209,7 @@
       {tideRising ? 'TIDE RISING…' : 'SEND TIDE'}
     </button>
     <button
+      type="button"
       class="hud-chip"
       onclick={toggleLightMode}
       title="Switch between Paper & Ink and Night Ink"
@@ -153,8 +217,10 @@
       {moonMode ? 'LIGHT: NIGHT INK' : 'LIGHT: PAPER & INK'}
     </button>
     <button
+      type="button"
       class="hud-chip"
-      onclick={() => (resumeOpen = true)}
+      bind:this={resumeBtn}
+      onclick={openResumeModal}
       title="Open clean plain-text resume view"
     >
       RESUME
@@ -162,14 +228,14 @@
   </div>
 </div>
 
-<div class="detail-card" class:open={Boolean(selectedCard)} aria-hidden={!selectedCard}>
+<div class="detail-card" class:open={Boolean(selectedCard)} aria-hidden={!selectedCard} inert={!selectedCard}>
   {#if selectedCard}
     <div class="detail-kicker">
       {selectedCard.parentLabel} // {selectedCard.child.label}
     </div>
     <div class="detail-head">
       <h2>{selectedCard.child.title}</h2>
-      <button class="detail-close" onclick={closeCard} aria-label="Close">×</button>
+      <button type="button" class="detail-close" onclick={closeCard} aria-label="Close">×</button>
     </div>
     {#if selectedCard.child.meta}
       <div class="detail-meta">{selectedCard.child.meta}</div>
@@ -194,6 +260,7 @@
   <span>{bottomHint}</span>
   <span class="coord-right">{PORTFOLIO_META.siteTag}</span>
 </div>
+</div>
 
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -201,19 +268,27 @@
   class="resume-backdrop"
   class:open={resumeOpen}
   aria-hidden={!resumeOpen}
+  inert={!resumeOpen}
   onclick={(e) => {
-    if (e.target === e.currentTarget) resumeOpen = false;
+    if (e.target === e.currentTarget) closeResumeModal();
   }}
 >
-  <div class="resume-sheet" role="dialog" aria-modal="true" aria-label="Sabrina Reyes Plain-Text Resume">
+  <div
+    class="resume-sheet"
+    bind:this={resumeSheet}
+    tabindex="-1"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Sabrina Reyes Plain-Text Resume"
+  >
     <div class="resume-top">
       <div>
         <h2>{PORTFOLIO_META.name}</h2>
         <div class="resume-sub">{PORTFOLIO_META.resumeSub}</div>
       </div>
       <div class="resume-actions">
-        <button class="hud-chip" onclick={copyResumeText}>{copyLabel}</button>
-        <button class="hud-chip" onclick={() => (resumeOpen = false)}>CLOSE</button>
+        <button type="button" class="hud-chip" onclick={copyResumeText}>{copyLabel}</button>
+        <button type="button" class="hud-chip" bind:this={resumeCloseBtn} onclick={closeResumeModal}>CLOSE</button>
       </div>
     </div>
 

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { PortfolioSection, SectionChild } from '../data/portfolio';
+import { createNYCConstellationField } from './nycConstellations';
 
 export interface SelectedCardPayload {
   child: SectionChild;
@@ -22,6 +23,8 @@ export interface SandSceneController {
   setOrbitMode: (orbit: boolean) => void;
   triggerTide: () => void;
   setMoonMode: (moon: boolean) => void;
+  openSection: (sectionId: string) => void;
+  selectChild: (childId: string) => void;
   collapseBackToShore: () => void;
   clearSelectedSign: () => void;
   destroy: () => void;
@@ -203,21 +206,6 @@ export function mountSandScene(
             col = mix(col, mix(dayWispCore, nightWispCore, uMoon), wispCore * mix(0.54, 0.22, uMoon));
           }
 
-          // Delicate twinkling silver stars in Night Ink mode
-          if (uMoon > 0.05 && vDir.y > 0.02) {
-            vec3 g = floor(vDir * 110.0);
-            vec3 f = fract(vDir * 110.0) - 0.5;
-            float r = hash3(g);
-            if (r > 0.945) {
-              vec3 off = (vec3(hash3(g + 1.1), hash3(g + 2.3), hash3(g + 3.7)) - 0.5) * 0.6;
-              float d = length(f - off);
-              float tw = 0.55 + 0.45 * sin(uTime * (1.8 + r * 2.8) + r * 50.0);
-              float star = smoothstep(0.14, 0.02, d) * tw;
-              vec3 sc = vec3(0.94, 0.94, 0.95);
-              col += sc * star * smoothstep(0.02, 0.14, vDir.y) * uMoon * 0.9;
-            }
-          }
-
           // Monochrome Celestial Orb: stark black-ink sun in Paper & Ink, glowing white moon in Night Ink
           // Driven by the exact same shared uLightDir used by the ocean and sand shaders
           vec3 orbDir = normalize(uLightDir);
@@ -255,6 +243,10 @@ export function mountSandScene(
       `
     });
     scene.add(new THREE.Mesh(new THREE.SphereGeometry(240, 32, 20), skyMat));
+
+    // Real December New York City constellations (J2000 RA/Dec -> Alt/Az at 40.71° N, South = -Z)
+    const { points: constellationPoints, material: constellationMat } = createNYCConstellationField(232);
+    scene.add(constellationPoints);
 
     // ---- 2. Live 256x256 Granular Sand Heightfield Engine ----
     const GRID = 256;
@@ -305,7 +297,7 @@ export function mountSandScene(
     tg.shadowColor = 'rgba(255,255,255,0.55)';
     tg.shadowBlur = 2.4;
 
-    function drawSpacedText(ctx: CanvasRenderingContext2D, text: string, cx: number, cy: number, tracking: number) {
+    function drawSpacedText(ctx: CanvasRenderingContext2D, text: string, cx: number, cy: number, tracking: number): number {
       const chars = text.split('');
       const widths = chars.map((ch) => ctx.measureText(ch).width);
       const totalW = widths.reduce((a, b) => a + b, 0) + tracking * Math.max(0, chars.length - 1);
@@ -315,21 +307,29 @@ export function mountSandScene(
         ctx.fillText(chars[i], x + w * 0.5, cy);
         x += w + tracking;
       }
+      return totalW;
     }
 
+    const wordBounds = new Map<string, { halfW: number; halfD: number }>();
     for (const sec of SECTIONS) {
       const u = (sec.pos.x / WORLD_SIZE) + 0.5;
       const v = 0.5 - (sec.pos.z / WORLD_SIZE); // v=1 at -Z (top of beach), v=0 at +Z (front)
       const px = u * TEXT_RES;
       const py = (1.0 - v) * TEXT_RES; // CanvasTexture flipY=true maps v=1 to canvas y=0
       const label = sec.label.toUpperCase();
+      let totalW = 0;
+      let fontPx = 31;
       if (sec.isCrow) {
+        fontPx = 25;
         tg.font = '600 25px "Instrument Sans", "Helvetica Neue", Arial, sans-serif';
-        drawSpacedText(tg, label, px, py, 5.4);
+        totalW = drawSpacedText(tg, label, px, py, 5.4);
       } else {
         tg.font = '600 31px "Instrument Sans", "Helvetica Neue", Arial, sans-serif';
-        drawSpacedText(tg, label, px, py, 5.9);
+        totalW = drawSpacedText(tg, label, px, py, 5.9);
       }
+      const halfW = (totalW / TEXT_RES) * WORLD_SIZE * 0.5 + 0.22;
+      const halfD = (fontPx / TEXT_RES) * WORLD_SIZE * 0.5 + 0.34;
+      wordBounds.set(sec.id, { halfW, halfD });
     }
     const textTex = new THREE.CanvasTexture(textCanvas);
     textTex.flipY = true;
@@ -1510,17 +1510,19 @@ export function mountSandScene(
     };
   }
 
-  // Create etched-in-sand word hit targets
+  // Create keyboard-accessible etched-in-sand word hit targets sized from projected 3D bounds
   const wordEls = SECTIONS.map((sec) => {
-    const el = document.createElement('div');
+    const el = document.createElement('button');
+    el.type = 'button';
     el.className = 'sand-word' + (sec.isCrow ? ' crow' : '');
     el.textContent = sec.label;
+    el.setAttribute('aria-label', `Open ${sec.label} sandcastle`);
     el.onclick = (e) => {
       e.stopPropagation();
       buildSectionCastle(sec);
     };
     labelsLayer.appendChild(el);
-    return { sec, el };
+    return { sec, el, bounds: wordBounds.get(sec.id) || { halfW: 2.2, halfD: 0.7 } };
   });
 
   function highlightSign(selectedId: string | null) {
@@ -1557,20 +1559,26 @@ export function mountSandScene(
     castleState = 'rising';
     castleProgress = 0.0;
 
-    wordEls.forEach(({ sec: wSec, el }) => {
-      if (wSec.id === sec.id) el.style.display = 'none';
+    wordEls.forEach(({ el }) => {
+      el.style.display = 'none';
+      el.disabled = true;
     });
     callbacks.onSectionChange(sec);
     callbacks.onHintChange(`${sec.label.toUpperCase()} CASTLE · CLICK ANY WOODEN SIGN TO INSPECT`);
 
     spawnCastleSigns(sec);
 
-    const camDest = isMobile
+    const isShortLandscape = window.innerHeight <= 500 && window.innerWidth > window.innerHeight;
+    const camDest = isPortrait
       ? new THREE.Vector3(sec.pos.x, 14.2, sec.pos.z + 13.5)
-      : new THREE.Vector3(sec.pos.x + 1.0, 7.5, sec.pos.z + 8.4);
-    const lookDest = isMobile
+      : isShortLandscape
+        ? new THREE.Vector3(sec.pos.x + 2.1, 8.2, sec.pos.z + 10.8)
+        : new THREE.Vector3(sec.pos.x + 1.35, 7.6, sec.pos.z + 8.6);
+    const lookDest = isPortrait
       ? new THREE.Vector3(sec.pos.x, 1.2, sec.pos.z)
-      : new THREE.Vector3(sec.pos.x + 0.55, 1.45, sec.pos.z);
+      : isShortLandscape
+        ? new THREE.Vector3(sec.pos.x + 1.65, 1.35, sec.pos.z)
+        : new THREE.Vector3(sec.pos.x + 0.9, 1.45, sec.pos.z);
     flyTo(camDest, lookDest);
 
     spawnSandGrains(sec.pos.x, 0.4, sec.pos.z, 90, 2.2);
@@ -1719,6 +1727,7 @@ export function mountSandScene(
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    constellationMat.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5);
   };
 
   renderer.domElement.addEventListener('pointerdown', onPointerDown);
@@ -1733,6 +1742,7 @@ export function mountSandScene(
     moonMode = true;
     sandMat.uniforms.uMoon.value = 1.0;
     skyMat.uniforms.uMoon.value = 1.0;
+    constellationMat.uniforms.uMoon.value = 1.0;
     wordEls.forEach(({ el }) => el.classList.add('moonlit'));
     callbacks.onMoonChange(true);
   }
@@ -1761,6 +1771,9 @@ export function mountSandScene(
   if (urlParams.get('tilt') === '1') {
     camera.position.set(0.0, 5.2, 8.5);
     controls.target.set(0.0, 0.8, -14.0);
+  } else if (urlParams.get('tilt') === 'sky') {
+    camera.position.set(0.0, 2.5, 8.5);
+    controls.target.set(0.0, 14.5, -14.0);
   } else if (urlParams.get('tilt') === 'moon') {
     camera.position.set(14.0, 2.6, 4.5);
     controls.target.set(-12.0, 4.2, -5.0);
@@ -1775,9 +1788,11 @@ export function mountSandScene(
         castleProgress = 1.0;
         castleState = 'built';
         uploadHeightTexture();
-        camera.position.set(found.pos.x + 0.8, 6.2, found.pos.z + 6.6);
-        controls.target.set(found.pos.x + 0.45, 1.05, found.pos.z);
-        camAnim = null;
+        if (camAnim) {
+          camera.position.copy(camAnim.ePos);
+          controls.target.copy(camAnim.eTar);
+          camAnim = null;
+        }
         if (found.children.length > 0) showChildCard(found.children[0], found.color, found.label);
       }
     }
@@ -1845,15 +1860,17 @@ export function mountSandScene(
 
     sandMat.uniforms.uTime.value = t;
     skyMat.uniforms.uTime.value = t;
+    constellationMat.uniforms.uTime.value = t;
     const targetMoon = moonMode ? 1.0 : 0.0;
     sandMat.uniforms.uMoon.value += (targetMoon - sandMat.uniforms.uMoon.value) * Math.min(1, dt * 3.0);
     skyMat.uniforms.uMoon.value = sandMat.uniforms.uMoon.value;
+    constellationMat.uniforms.uMoon.value = sandMat.uniforms.uMoon.value;
 
     const mVal = sandMat.uniforms.uMoon.value;
-    propSunLight.color.setRGB(0.98 - mVal * 0.22, 0.98 - mVal * 0.21, 0.97 - mVal * 0.18);
-    propSunLight.intensity = 1.80 - mVal * 0.72;
-    propHemiLight.color.setRGB(0.90 - mVal * 0.58, 0.90 - mVal * 0.58, 0.89 - mVal * 0.56);
-    propHemiLight.groundColor.setRGB(0.24 - mVal * 0.14, 0.24 - mVal * 0.14, 0.25 - mVal * 0.14);
+    propSunLight.color.setRGB(0.98 - mVal * 0.16, 0.98 - mVal * 0.15, 0.97 - mVal * 0.12);
+    propSunLight.intensity = 1.80 - mVal * 0.42;
+    propHemiLight.color.setRGB(0.90 - mVal * 0.34, 0.90 - mVal * 0.34, 0.89 - mVal * 0.32);
+    propHemiLight.groundColor.setRGB(0.24 - mVal * 0.08, 0.24 - mVal * 0.08, 0.25 - mVal * 0.08);
 
     if (castleState === 'rising') {
       castleProgress = Math.min(1.0, castleProgress + dt * 0.50);
@@ -2082,20 +2099,58 @@ export function mountSandScene(
       }
     }
 
-    // Keep carved category words clickable even while another castle is up so clicking a new category swaps seamlessly
-    wordEls.forEach(({ sec, el }) => {
-      if (activeSection && sec.id === activeSection.id && castleState !== 'idle') {
-        el.style.display = 'none';
+    // Project exact 3D word bounding corners to screen hitboxes only while on the shore overview,
+    // so background beach words never hijack clicks near wooden signs while a castle is open.
+    const showShoreWords = !activeSection || castleState === 'idle';
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    wordEls.forEach(({ sec, el, bounds }) => {
+      if (!showShoreWords) {
+        if (el.style.display !== 'none') {
+          el.style.display = 'none';
+          el.disabled = true;
+        }
         return;
       }
-      const h = sampleHeight(sec.pos.x, sec.pos.z);
-      proj.set(sec.pos.x, h + 0.05, sec.pos.z).project(camera);
-      if (proj.z < 1) {
-        el.style.left = `${(proj.x * 0.5 + 0.5) * window.innerWidth}px`;
-        el.style.top = `${(-proj.y * 0.5 + 0.5) * window.innerHeight}px`;
+      const h = sampleHeight(sec.pos.x, sec.pos.z) + 0.05;
+      const corners = [
+        [sec.pos.x - bounds.halfW, h, sec.pos.z - bounds.halfD],
+        [sec.pos.x + bounds.halfW, h, sec.pos.z - bounds.halfD],
+        [sec.pos.x - bounds.halfW, h, sec.pos.z + bounds.halfD],
+        [sec.pos.x + bounds.halfW, h, sec.pos.z + bounds.halfD],
+      ];
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      let behind = false;
+      for (let c = 0; c < 4; c++) {
+        proj.set(corners[c][0], corners[c][1], corners[c][2]).project(camera);
+        if (proj.z >= 1) {
+          behind = true;
+          break;
+        }
+        const sx = (proj.x * 0.5 + 0.5) * vw;
+        const sy = (-proj.y * 0.5 + 0.5) * vh;
+        if (sx < minX) minX = sx;
+        if (sx > maxX) maxX = sx;
+        if (sy < minY) minY = sy;
+        if (sy > maxY) maxY = sy;
+      }
+      if (!behind && maxX > 0 && minX < vw && maxY > 0 && minY < vh) {
+        const w = Math.max(32, maxX - minX);
+        const hh = Math.max(24, maxY - minY);
+        const cx = (minX + maxX) * 0.5;
+        const cy = (minY + maxY) * 0.5;
+        el.style.left = `${cx - w * 0.5}px`;
+        el.style.top = `${cy - hh * 0.5}px`;
+        el.style.width = `${w}px`;
+        el.style.height = `${hh}px`;
         el.style.display = 'block';
+        el.disabled = false;
       } else {
         el.style.display = 'none';
+        el.disabled = true;
       }
     });
 
@@ -2117,6 +2172,15 @@ export function mountSandScene(
       moonMode = moon;
       wordEls.forEach(({ el }) => el.classList.toggle('moonlit', moonMode));
     },
+    openSection(sectionId: string) {
+      const sec = SECTIONS.find((s) => s.id === sectionId);
+      if (sec) buildSectionCastle(sec);
+    },
+    selectChild(childId: string) {
+      if (!activeSection) return;
+      const ch = activeSection.children.find((c) => c.id === childId);
+      if (ch) showChildCard(ch, activeSection.color, activeSection.label);
+    },
     collapseBackToShore,
     clearSelectedSign() {
       activeChildId = null;
@@ -2136,6 +2200,8 @@ export function mountSandScene(
       window.removeEventListener('resize', onResize);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
+      constellationPoints.geometry.dispose();
+      constellationMat.dispose();
       controls.dispose();
       renderer.dispose();
       if (renderer.domElement.parentElement === host) {
