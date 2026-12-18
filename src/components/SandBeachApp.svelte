@@ -24,6 +24,7 @@
   let selectedCard = $state<SelectedCardPayload | null>(null);
   let orbitHandMode = $state(true);
   let moonMode = $state(false);
+  let constellationsOn = $state(false);
   let tideRising = $state(false);
   let resumeOpen = $state(false);
   let copyLabel = $state('COPY TEXT');
@@ -57,6 +58,10 @@
       },
       onMoonChange: (moon) => {
         moonMode = moon;
+        if (!moon) constellationsOn = false;
+      },
+      onConstellationsChange: (visible) => {
+        constellationsOn = visible;
       },
       onResumeRequest: () => {
         void openResumeModal();
@@ -109,7 +114,13 @@
 
   function toggleLightMode() {
     moonMode = !moonMode;
+    if (!moonMode) constellationsOn = false;
     controller?.setMoonMode(moonMode);
+  }
+
+  function toggleConstellations() {
+    constellationsOn = !constellationsOn;
+    controller?.setConstellationsVisible(constellationsOn);
   }
 
   function handleCollapse() {
@@ -173,19 +184,6 @@
       </div>
     {:else}
       <button type="button" class="back-btn visible" onclick={handleCollapse}>← COLLAPSE BACK TO SHORE</button>
-      <div class="castle-sign-bar" role="group" aria-label={`${activeSection.label} entries`}>
-        {#each activeSection.children as child}
-          <button
-            type="button"
-            class="castle-sign-pill"
-            class:active={selectedCard?.child.id === child.id}
-            aria-pressed={selectedCard?.child.id === child.id}
-            onclick={() => handleSelectChild(child.id)}
-          >
-            {child.label}
-          </button>
-        {/each}
-      </div>
     {/if}
   </div>
 
@@ -216,6 +214,17 @@
     >
       {moonMode ? 'LIGHT: NIGHT INK' : 'LIGHT: PAPER & INK'}
     </button>
+    {#if moonMode}
+      <button
+        type="button"
+        class="hud-chip"
+        class:active={constellationsOn}
+        onclick={toggleConstellations}
+        title="Reveal December New York constellations in the night sky"
+      >
+        {constellationsOn ? 'HIDE CONSTELLATIONS' : 'CONSTELLATIONS'}
+      </button>
+    {/if}
     <button
       type="button"
       class="hud-chip"

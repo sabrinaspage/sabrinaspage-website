@@ -294,6 +294,94 @@ html, body {
   box-shadow: 0 0 0 2px rgba(244, 244, 242, 0.90);
 }
 
+/* Invisible keyboard-accessible hit button synced directly over each 3D wooden sign */
+.sign-hit {
+  position: absolute;
+  appearance: none;
+  pointer-events: auto;
+  cursor: pointer;
+  color: transparent;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  padding: 0;
+  margin: 0;
+  font-size: 1px;
+  overflow: hidden;
+  outline: none;
+  z-index: 2;
+  transition: box-shadow 0.14s ease, background 0.14s ease;
+}
+
+.sign-hit:focus-visible {
+  background: rgba(17, 17, 18, 0.12);
+  box-shadow: 0 0 0 2px rgba(17, 17, 18, 0.92);
+}
+
+.moonlit-root .sign-hit:focus-visible {
+  background: rgba(244, 244, 242, 0.14);
+  box-shadow: 0 0 0 2px rgba(244, 244, 242, 0.92);
+}
+
+/* Whispered Night Ink constellation labels */
+.constellation-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(235, 240, 250, 0.85);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* One-time swirling white ink arrow hints */
+.swirl-hint {
+  position: absolute;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  color: #ffffff;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.62));
+  user-select: none;
+  z-index: 4;
+}
+
+.swirl-hint.visible {
+  opacity: 0.92;
+  transform: translateY(0);
+  animation: swirlFloat 2.8s ease-in-out infinite;
+}
+
+.swirl-hint-text {
+  font-family: var(--mono);
+  font-size: 0.60rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #ffffff;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.78);
+}
+
+.swirl-hint-svg {
+  width: 68px;
+  height: 52px;
+  overflow: visible;
+}
+
+@keyframes swirlFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
 /* Turret / child item pins on a built sandcastle */
 .castle-pin {
   position: absolute;
