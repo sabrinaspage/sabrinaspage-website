@@ -1510,6 +1510,51 @@ export function mountSandScene(
     };
   }
 
+  // Helper: check if a screen point hits (or sits within a small foreground margin of) any active wooden sign
+  function findForegroundSignAt(clientX: number, clientY: number, padPx = 10): number {
+    if (castleSigns.length === 0 || castleState === 'idle' || castleState === 'collapsing') return -1;
+    pointer.x = (clientX / window.innerWidth) * 2 - 1;
+    pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const signHits = raycaster.intersectObjects(castleSigns.map((s) => s.board), false);
+    if (signHits.length > 0) {
+      return signHits[0].object.userData.signIndex;
+    }
+    if (padPx <= 0) return -1;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const tmpBox = new THREE.Box3();
+    const tmpPt = new THREE.Vector3();
+    for (let i = 0; i < castleSigns.length; i++) {
+      const s = castleSigns[i];
+      tmpBox.setFromObject(s.board);
+      const min = tmpBox.min;
+      const max = tmpBox.max;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      let behind = false;
+      for (let bx = 0; bx < 2; bx++) {
+        for (let by = 0; by < 2; by++) {
+          for (let bz = 0; bz < 2; bz++) {
+            tmpPt.set(bx ? max.x : min.x, by ? max.y : min.y, bz ? max.z : min.z).project(camera);
+            if (tmpPt.z >= 1) { behind = true; break; }
+            const sx = (tmpPt.x * 0.5 + 0.5) * vw;
+            const sy = (-tmpPt.y * 0.5 + 0.5) * vh;
+            if (sx < minX) minX = sx;
+            if (sx > maxX) maxX = sx;
+            if (sy < minY) minY = sy;
+            if (sy > maxY) maxY = sy;
+          }
+          if (behind) break;
+        }
+        if (behind) break;
+      }
+      if (!behind && clientX >= minX - padPx && clientX <= maxX + padPx && clientY >= minY - padPx && clientY <= maxY + padPx) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
   // Create keyboard-accessible etched-in-sand word hit targets sized from projected 3D bounds
   const wordEls = SECTIONS.map((sec) => {
     const el = document.createElement('button');
@@ -1519,6 +1564,15 @@ export function mountSandScene(
     el.setAttribute('aria-label', `Open ${sec.label} sandcastle`);
     el.onclick = (e) => {
       e.stopPropagation();
+      // Foreground wooden signs always take precedence over background sand words
+      if (e.detail > 0) {
+        const hitSignIdx = findForegroundSignAt(e.clientX, e.clientY, 10);
+        if (hitSignIdx >= 0 && castleSigns[hitSignIdx]) {
+          const hit = castleSigns[hitSignIdx];
+          showChildCard(hit.ch, hit.color, hit.parentLabel);
+          return;
+        }
+      }
       buildSectionCastle(sec);
     };
     labelsLayer.appendChild(el);
@@ -1559,9 +1613,11 @@ export function mountSandScene(
     castleState = 'rising';
     castleProgress = 0.0;
 
-    wordEls.forEach(({ el }) => {
-      el.style.display = 'none';
-      el.disabled = true;
+    wordEls.forEach(({ sec: wSec, el }) => {
+      if (wSec.id === sec.id) {
+        el.style.display = 'none';
+        el.disabled = true;
+      }
     });
     callbacks.onSectionChange(sec);
     callbacks.onHintChange(`${sec.label.toUpperCase()} CASTLE · CLICK ANY WOODEN SIGN TO INSPECT`);
@@ -2099,13 +2155,13 @@ export function mountSandScene(
       }
     }
 
-    // Project exact 3D word bounding corners to screen hitboxes only while on the shore overview,
-    // so background beach words never hijack clicks near wooden signs while a castle is open.
-    const showShoreWords = !activeSection || castleState === 'idle';
+    // Project exact 3D word bounding corners to screen hitboxes. Keep other carved beach words
+    // clickable while a castle is open for seamless castle-swapping, while foreground wooden signs
+    // always win click precedence in el.onclick.
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     wordEls.forEach(({ sec, el, bounds }) => {
-      if (!showShoreWords) {
+      if (activeSection && sec.id === activeSection.id && castleState !== 'idle') {
         if (el.style.display !== 'none') {
           el.style.display = 'none';
           el.disabled = true;
