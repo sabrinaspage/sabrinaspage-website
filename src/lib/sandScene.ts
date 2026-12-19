@@ -254,8 +254,10 @@ export function mountSandScene(
       lineMaterial: constellationLineMat,
       labels: constellationLabels,
     } = createNYCConstellationField(232);
-    scene.add(constellationPoints);
-    scene.add(constellationLines);
+    const constellationSkyGroup = new THREE.Group();
+    constellationSkyGroup.add(constellationPoints);
+    constellationSkyGroup.add(constellationLines);
+    scene.add(constellationSkyGroup);
 
     const constellationLabelEls = constellationLabels.map((lbl) => {
       const el = document.createElement('span');
@@ -2299,6 +2301,9 @@ export function mountSandScene(
       }
     });
 
+    // Keep celestial dome centered on camera for true infinite sky distance (zero parallax)
+    constellationSkyGroup.position.copy(camera.position);
+
     // Project constellation labels when explicit Constellations overlay is active
     const cLabelAlpha = constellationFade * sandMat.uniforms.uMoon.value;
     for (let i = 0; i < constellationLabelEls.length; i++) {
@@ -2307,7 +2312,7 @@ export function mountSandScene(
         if (el.style.display !== 'none') el.style.display = 'none';
         continue;
       }
-      proj.copy(lbl.pos).project(camera);
+      proj.copy(lbl.pos).add(camera.position).project(camera);
       if (proj.z < 1 && proj.x > -0.96 && proj.x < 0.96 && proj.y > -0.90 && proj.y < 0.94) {
         el.style.left = `${(proj.x * 0.5 + 0.5) * vw}px`;
         el.style.top = `${(-proj.y * 0.5 + 0.5) * vh}px`;
