@@ -281,21 +281,35 @@ export function createNYCConstellationField(radius = 232): {
   const tints: number[] = [];
   const starPosByName = new Map<string, THREE.Vector3>();
 
+  // Lift the celestial vault higher above the ocean horizon while preserving
+  // each constellation's azimuth and recognizable shape.
+  const liftVault = (dir: THREE.Vector3): THREE.Vector3 => {
+    const alt = Math.asin(Math.max(-1, Math.min(1, dir.y)));
+    const liftedAlt = Math.min(Math.PI * 0.495, alt * 0.74 + 0.28);
+    const horizLen = Math.hypot(dir.x, dir.z) || 1;
+    const newHoriz = Math.cos(liftedAlt);
+    return new THREE.Vector3(
+      (dir.x / horizLen) * newHoriz,
+      Math.sin(liftedAlt),
+      (dir.z / horizLen) * newHoriz
+    );
+  };
+
   // 1. Real catalog stars above the horizon
   for (let i = 0; i < NYC_WINTER_STARS.length; i++) {
     const s = NYC_WINTER_STARS[i];
-    const dir = raDecToLocalVec(s.raHours, s.decDeg, NYC_LAT, DEC_EVENING_LST);
-    if (dir.y < 0.025) continue; // below horizon
+    const rawDir = raDecToLocalVec(s.raHours, s.decDeg, NYC_LAT, DEC_EVENING_LST);
+    if (rawDir.y < 0.04) continue; // below horizon
+    const dir = liftVault(rawDir);
 
     const worldPos = dir.clone().multiplyScalar(radius);
     starPosByName.set(s.name, worldPos);
     positions.push(worldPos.x, worldPos.y, worldPos.z);
 
-    // Accurate visual magnitude scaling: Sirius (-1.46) & Rigel/Capella/Betelgeuse pop cleanly,
-    // Belt stars (~1.7-2.2) & Cassiopeia (~2.2-3.4) read clearly, Pleiades (~2.9-4.3) cluster softly.
+    // Finer pinpoint scale so constellations read as distant, high-altitude stars
     const magNorm = Math.max(0, Math.min(1, (4.6 - s.mag) / 6.0));
-    const size = 4.2 + Math.pow(magNorm, 1.35) * 8.6;
-    const alpha = 0.65 + Math.pow(magNorm, 0.85) * 0.35;
+    const size = 2.5 + Math.pow(magNorm, 1.45) * 5.6;
+    const alpha = 0.62 + Math.pow(magNorm, 0.85) * 0.36;
 
     sizes.push(size);
     alphas.push(alpha);
@@ -322,15 +336,15 @@ export function createNYCConstellationField(radius = 232): {
     const u = rnd();
     const v = rnd();
     const theta = u * Math.PI * 2;
-    const y = 0.02 + Math.pow(v, 0.78) * 0.98;
+    const y = 0.14 + Math.pow(v, 0.82) * 0.86;
     const horiz = Math.sqrt(Math.max(0, 1 - y * y));
     const x = horiz * Math.cos(theta);
     const z = horiz * Math.sin(theta);
 
-    const sparkle = Math.pow(rnd(), 2.2);
+    const sparkle = Math.pow(rnd(), 2.3);
     positions.push(x * radius, y * radius, z * radius);
-    sizes.push(1.45 + sparkle * 2.35);
-    alphas.push(0.24 + sparkle * 0.44);
+    sizes.push(1.05 + sparkle * 1.65);
+    alphas.push(0.20 + sparkle * 0.38);
     phases.push(rnd() * Math.PI * 2);
     tints.push(0.92 + rnd() * 0.06, 0.93 + rnd() * 0.05, 0.96 + rnd() * 0.04);
   }
@@ -342,17 +356,18 @@ export function createNYCConstellationField(radius = 232): {
   for (let i = 0; i < 420; i++) {
     const ang = rnd() * Math.PI * 2;
     const spread = (rnd() + rnd() + rnd() - 1.5) * 0.18;
-    const dir = new THREE.Vector3()
+    const rawDir = new THREE.Vector3()
       .addScaledVector(mwBasisU, Math.cos(ang))
       .addScaledVector(mwBasisV, Math.sin(ang))
       .addScaledVector(mwNormal, spread)
       .normalize();
-    if (dir.y < 0.025) continue;
+    if (rawDir.y < 0.04) continue;
+    const dir = liftVault(rawDir);
 
     const sparkle = Math.pow(rnd(), 2.6);
     positions.push(dir.x * radius, dir.y * radius, dir.z * radius);
-    sizes.push(1.15 + sparkle * 1.9);
-    alphas.push(0.16 + sparkle * 0.34);
+    sizes.push(0.9 + sparkle * 1.45);
+    alphas.push(0.14 + sparkle * 0.28);
     phases.push(rnd() * Math.PI * 2);
     tints.push(0.90, 0.92, 0.98);
   }
@@ -386,8 +401,8 @@ export function createNYCConstellationField(radius = 232): {
         vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
         gl_Position = projectionMatrix * mvPosition;
         float twinkle = 0.84 + 0.16 * sin(uTime * (1.25 + fract(aPhase) * 1.6) + aPhase * 7.0);
-        // Subtle atmospheric horizon dimming
-        float horizonFade = smoothstep(0.015, 0.08, normalize(position).y);
+        // Atmospheric horizon dimming so low sky stays clear and deep
+        float horizonFade = smoothstep(0.14, 0.30, normalize(position).y);
         vAlpha = aAlpha * twinkle * horizonFade;
         vTint = aTint;
         gl_PointSize = aSize * uPixelRatio;
@@ -402,9 +417,9 @@ export function createNYCConstellationField(radius = 232): {
         vec2 c = gl_PointCoord - 0.5;
         float r = length(c);
         if (r > 0.5) discard;
-        // Crisp pinpoint core with delicate optical halo
-        float core = exp(-r * r * 28.0);
-        float halo = exp(-r * r * 7.5) * 0.34;
+        // Crisp distant pinpoint core with subtle optical halo
+        float core = exp(-r * r * 38.0);
+        float halo = exp(-r * r * 9.0) * 0.24;
         float a = (core + halo) * vAlpha * uMoon;
         gl_FragColor = vec4(vTint, a);
       }
